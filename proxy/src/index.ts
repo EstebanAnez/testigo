@@ -1,4 +1,4 @@
-import { createApp } from './app.js'
+import { createApp } from './create-app.js'
 import { createDemoChain } from './demo/chain.js'
 import { DEFAULT_DEVNET_RPC_URL, DEVNET_IMPOSTOR_MINT } from './demo/config.js'
 
