@@ -179,7 +179,7 @@ const en = {
   'judge.banner': 'Judge mode · Solana devnet · test tokens are worthless',
   'judge.funding': 'Adding 0.02 devnet SOL to your wallet for fees…',
   'judge.funded': 'Added 0.02 devnet SOL to your wallet for fees.',
-  'judge.fundFailed': 'Could not add devnet SOL ({code}).',
+  'judge.fundFailed': 'Could not add devnet SOL for fees.',
   'judge.retry': 'Try again',
   'judge.panelTitle': 'Judge mode: simulate the payer',
   'judge.panelBody': 'Testigo\'s demo wallet pays this exact request on devnet. Pick one and watch the verdict.',
@@ -194,6 +194,7 @@ const en = {
   'judge.errorDisabled': 'Judge mode is not available on this server.',
   'judge.errorNetwork': 'Could not reach the Testigo server. Check the connection.',
   'judge.errorGeneric': 'The simulated payment could not be sent. Try again.',
+  'judge.errorAlreadyFunded': 'This wallet already got its devnet SOL once.',
 
   'receipt.title': 'Receipt',
   'receipt.missing': 'This receipt is no longer in memory. Witness the payment again to create one.',
@@ -406,7 +407,7 @@ const es: Strings = {
   'judge.banner': 'Modo jurado · Solana devnet · los tokens de prueba no valen nada',
   'judge.funding': 'Agregando 0,02 SOL de devnet a tu billetera para comisiones…',
   'judge.funded': 'Se agregaron 0,02 SOL de devnet a tu billetera para comisiones.',
-  'judge.fundFailed': 'No se pudo agregar SOL de devnet ({code}).',
+  'judge.fundFailed': 'No se pudo agregar SOL de devnet para comisiones.',
   'judge.retry': 'Reintentar',
   'judge.panelTitle': 'Modo jurado: simular al que paga',
   'judge.panelBody': 'La billetera demo de Testigo paga este pedido exacto en devnet. Elegí uno y mirá el veredicto.',
@@ -421,6 +422,7 @@ const es: Strings = {
   'judge.errorDisabled': 'El modo jurado no está disponible en este servidor.',
   'judge.errorNetwork': 'No se pudo conectar con el servidor de Testigo. Revisá la conexión.',
   'judge.errorGeneric': 'No se pudo enviar el pago simulado. Probá de nuevo.',
+  'judge.errorAlreadyFunded': 'Esta billetera ya recibió su SOL de devnet una vez.',
 
   'receipt.title': 'Recibo',
   'receipt.missing': 'Este recibo ya no está en memoria. Atestiguá el pago otra vez para crear uno.',

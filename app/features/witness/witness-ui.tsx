@@ -6,6 +6,7 @@ import { SafeSeekerConnectButton } from '@/components/safe-seeker-connect-button
 import { useSeekerWallet } from '@/components/seeker-wallet-provider'
 import { Banner, Card, Label, Muted, PrimaryButton, SecondaryButton } from '@/components/ui'
 import { colors, font, radius, space } from '@/constants/theme'
+import { judgeErrorKey } from '@/features/judge/judge-errors'
 import { useJudge } from '@/features/judge/judge-provider'
 import { usePreferences } from '@/features/preferences/preferences-provider'
 import { explorerTxUrl } from '@/utils/devnet'
@@ -61,7 +62,7 @@ export function JudgeBanner() {
       : fund.kind === 'funded'
         ? t('judge.funded')
         : fund.kind === 'failed'
-          ? t('judge.fundFailed', { code: fund.code })
+          ? `${t('judge.fundFailed')} ${t(judgeErrorKey(fund.code))}`
           : null
   return (
     <View style={styles.judge} testID="judge-banner">

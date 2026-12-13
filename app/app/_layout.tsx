@@ -10,7 +10,7 @@ function RootStack() {
   return (
     <Stack>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="witness" options={{ title: t('witness.requestTitle') }} />
+      <Stack.Screen name="witness-request" options={{ title: t('witness.requestTitle') }} />
       <Stack.Screen name="receipt" options={{ title: t('receipt.title') }} />
       <Stack.Screen name="dev" options={{ title: 'Developer checks' }} />
     </Stack>

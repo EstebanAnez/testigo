@@ -51,7 +51,7 @@ export function CheckDealScreen() {
         }
       : null
   const openWitness = () =>
-    witnessParams && router.push({ params: witnessParams, pathname: '/witness' })
+    witnessParams && router.push({ params: witnessParams, pathname: '/witness-request' })
   const hasInput = text.trim().length > 0
 
   const changeText = (next: string) => {

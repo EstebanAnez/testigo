@@ -90,7 +90,7 @@ export function WitnessTabScreen() {
             <PrimaryButton
               disabled={!amount}
               label={t('witness.showQr')}
-              onPress={() => amount && router.push({ params: { amount, asset }, pathname: '/witness' })}
+              onPress={() => amount && router.push({ params: { amount, asset }, pathname: '/witness-request' })}
               testID="show-qr"
             />
 

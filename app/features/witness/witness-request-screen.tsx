@@ -7,7 +7,8 @@ import { useSeekerWallet } from '@/components/seeker-wallet-provider'
 import { Banner, Card, Muted, PrimaryButton, SecondaryButton } from '@/components/ui'
 import { colors, font, radius, space } from '@/constants/theme'
 import { usePreferences } from '@/features/preferences/preferences-provider'
-import { demoApi, ProxyError, type DemoPayKind } from '@/utils/proxy-client'
+import { judgeErrorKey } from '@/features/judge/judge-errors'
+import { demoApi, type DemoPayKind } from '@/utils/proxy-client'
 import { ACTIVE_CLUSTER, type WitnessAsset } from './cluster-config'
 import { savePayment } from './payment-session'
 import { useWitnessWatch } from './use-witness-watch'
@@ -170,23 +171,6 @@ function WaitingCard({ createdAt, attempts, lastError }: { createdAt: number; at
       {lastError ? <Muted>{t('witness.rpcRetry')}</Muted> : null}
     </Card>
   )
-}
-
-function judgeErrorKey(error: unknown) {
-  if (!(error instanceof ProxyError)) return 'judge.errorNetwork' as const
-  switch (error.code) {
-    case 'payer_empty':
-      return 'judge.errorPayerEmpty' as const
-    case 'rate_limited':
-      return 'judge.errorRateLimited' as const
-    case 'reference_used':
-      return 'judge.errorReferenceUsed' as const
-    case 'demo_disabled':
-    case 'impostor_missing':
-      return 'judge.errorDisabled' as const
-    default:
-      return 'judge.errorGeneric' as const
-  }
 }
 
 /** Judge mode: the proxy's demo payer pays this request as an honest buyer, a scammer, or short. */
