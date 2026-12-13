@@ -1,0 +1,26 @@
+# Normalize text files to LF in the repository; check out with native endings where tools need it.
+* text=auto eol=lf
+
+# Windows scripts keep CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Unix scripts must stay LF (they run under Git Bash and in CI)
+*.sh text eol=lf
+.githooks/* text eol=lf
+gradlew text eol=lf
+
+# Binary assets
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.ttf binary
+*.otf binary
+*.apk binary
+*.aab binary
+*.jar binary
+*.zip binary
