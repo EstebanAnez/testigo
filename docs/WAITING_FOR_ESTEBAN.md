@@ -6,7 +6,7 @@ Things only you can do, in order. Each has exact clicks. Checked on 2026-12-13 a
 | --- | --- |
 | Devnet SOL for the payer | **Not received**: `3ZPcyyc13G3gUyRbJgFhiLEecAWR7Z9hgk64Thbn3bBy` has 0 SOL and has never had a transaction |
 | Devnet USDC for the payer | **Not received**: no USDC token account |
-| Proxy on Vercel | **Not deployed**: `testigo-proxy.vercel.app` answers `DEPLOYMENT_NOT_FOUND`, and your Vercel account has no `testigo-proxy` project (only `safesend` and `snippet`) |
+| Proxy on Vercel | **Done**: `https://testigo-proxy.vercel.app/health` returns `keyConfigured: true`, `demoConfigured: true` (impostor mint still unset) |
 | VS Code restarted | Taken as done |
 | Signing key backed up | Taken as done (cannot be checked from here) |
 
@@ -41,31 +41,17 @@ npx tsx create-impostor-mint.ts      # writes the impostor mint into scripts/dev
 
 Then it puts the printed mint into `proxy/src/demo/config.ts` (`DEVNET_IMPOSTOR_MINT`), so "Simulate scammer" works.
 
-## 4. Deploy the proxy to Vercel (unblocks the release APK and judge mode)
+## 4. Proxy on Vercel: done (2026-12-13)
 
-The release APK only talks to `https://testigo-proxy.vercel.app`. I tried to create the project with your existing Vercel login, but my permission settings blocked that step, so it is yours.
+Live at `https://testigo-proxy.vercel.app` (project `testigo-proxy`, team snippet4). `/health` shows `keyConfigured: true` and `demoConfigured: true`; `/rate`, `/tickers`, `/history`, `/token-report` and `/demo/info` answer 200.
 
-1. In VS Code: **Terminal → New Terminal**.
-2. Run:
-   ```powershell
-   cd proxy
-   npx vercel link --project testigo-proxy
-   ```
-   If asked **Set up "~\Documents\Testigo\proxy"?** → `y`. **Which scope?** → your personal account. **Link to existing project?** → `n`. **Project name?** → `testigo-proxy`. **Code directory?** → `./`.
-3. Add the environment variables. Each command asks for the value: paste it and press Enter. Answer `y` if asked whether it is sensitive.
-   ```powershell
-   npx vercel env add COINGECKO_API_KEY production
-   npx vercel env add DEMO_PAYER_SECRET production
-   ```
-   - `COINGECKO_API_KEY`: your CoinGecko key.
-   - `DEMO_PAYER_SECRET`: open `proxy\.env` in VS Code, copy the value after `DEMO_PAYER_SECRET=` (a devnet-only key, worthless anywhere else), paste it, then close the file without changing it.
-   - Once step 3 has created the impostor mint: `npx vercel env add DEMO_IMPOSTOR_MINT production` with the mint address from `scripts/devnet.json` (public, not secret). Skip this if the address is already in `proxy/src/demo/config.ts` before you deploy.
-4. Deploy:
-   ```powershell
-   npx vercel deploy --prod
-   ```
-5. Check: open `https://testigo-proxy.vercel.app/health`. You should see `"keyConfigured":true` and `"demoConfigured":true`.
-6. If the production URL is not exactly `https://testigo-proxy.vercel.app`, tell the next session the real URL (it goes into `app/utils/proxy-url.ts`).
+Still to do after item 3 creates the impostor mint, in a VS Code terminal:
+```powershell
+cd proxy
+npx vercel env add DEMO_IMPOSTOR_MINT production   # paste the mint from scripts/devnet.json (public, not secret)
+npx vercel deploy --prod --yes
+```
+Skip this if the mint is committed in `proxy/src/demo/config.ts` instead; then only the redeploy is needed.
 
 ## 5. Review and publish the GitHub release (after 1 to 4)
 
