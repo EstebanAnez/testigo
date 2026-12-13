@@ -44,6 +44,9 @@ export interface DemoChain {
 
 export class ChainError extends Error {}
 
+/** SOL the payer keeps for fees and new token account rent (about 0.002 SOL each). */
+const MIN_FEE_RESERVE = 5_000_000n
+
 /**
  * Real devnet implementation. The secret is read lazily through `getSecret` and only ever turned into
  * a signer: it is never logged, returned or put in an error message.
@@ -75,6 +78,11 @@ export function createDemoChain(options: { rpcUrl: string; getSecret: () => stri
     return { decimals, program }
   }
 
+  async function assertPayerHasSol(owner: Address, lamports: bigint) {
+    const { value } = await rpc.getBalance(owner, { commitment: 'confirmed' }).send()
+    if (BigInt(value) < lamports) throw new ChainError('payer_empty')
+  }
+
   async function send(instructions: Instruction[]): Promise<string> {
     const feePayer = await payer()
     const { value: blockhash } = await rpc.getLatestBlockhash({ commitment: 'confirmed' }).send()
@@ -88,8 +96,10 @@ export function createDemoChain(options: { rpcUrl: string; getSecret: () => stri
     try {
       await rpc.sendTransaction(getBase64EncodedWireTransaction(signed), { encoding: 'base64', preflightCommitment: 'confirmed' }).send()
     } catch (error) {
-      const text = error instanceof Error ? error.message : String(error)
-      throw new ChainError(/insufficient|debit an account|no record of a prior credit/i.test(text) ? 'payer_empty' : 'send_failed')
+      // Kit errors carry only a generic message ("Transaction simulation failed") and a numeric code;
+      // the payer's balances are checked before sending, so anything here is a real send failure.
+      void error
+      throw new ChainError('send_failed')
     }
     return getSignatureFromTransaction(signed)
   }
@@ -114,6 +124,7 @@ export function createDemoChain(options: { rpcUrl: string; getSecret: () => stri
     },
     async sendSol(to, lamports) {
       const source = await payer()
+      await assertPayerHasSol(source.address, lamports + MIN_FEE_RESERVE)
       return send([getTransferSolInstruction({ amount: lamports, destination: address(to), source })])
     },
     async sendToken({ mint, to, amount, reference }) {
@@ -123,6 +134,9 @@ export function createDemoChain(options: { rpcUrl: string; getSecret: () => stri
       const { program, decimals } = await tokenProgramOf(mintAddress)
       const [source] = await findAssociatedTokenPda({ mint: mintAddress, owner: authority.address, tokenProgram: program })
       const [destination] = await findAssociatedTokenPda({ mint: mintAddress, owner, tokenProgram: program })
+      await assertPayerHasSol(authority.address, MIN_FEE_RESERVE)
+      const held = await rpc.getTokenAccountBalance(source, { commitment: 'confirmed' }).send().catch(() => null)
+      if (!held || BigInt(held.value.amount) < amount) throw new ChainError('payer_empty')
       const transfer = getTransferCheckedInstruction(
         { amount, authority, decimals, destination, mint: mintAddress, source },
         { programAddress: program },
