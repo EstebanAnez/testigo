@@ -1,5 +1,6 @@
 import Clipboard from '@react-native-clipboard/clipboard'
 import { useLocalSearchParams, useRouter } from 'expo-router'
+import { useIncomingShare, type SharePayload } from 'expo-sharing'
 import { useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -23,12 +24,13 @@ export function CheckDealScreen() {
   const { fiat: preferredFiat, locale, t } = usePreferences()
   const [text, setText] = useState(params.text ?? '')
   const [overrides, setOverrides] = useState<DealOverrides>({})
-  const [sharedText, setSharedText] = useState(params.text)
+  const incoming = sharedTextFrom(useIncomingShare().sharedPayloads) ?? params.text
+  const [sharedText, setSharedText] = useState<string | undefined>(undefined)
 
   // A new shared message replaces whatever was there (state reset during render, not in an effect).
-  if (params.text && params.text !== sharedText) {
-    setSharedText(params.text)
-    setText(params.text)
+  if (incoming && incoming !== sharedText) {
+    setSharedText(incoming)
+    setText(incoming)
     setOverrides({})
   }
 
@@ -50,7 +52,7 @@ export function CheckDealScreen() {
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Text style={styles.title}>{t('check.title')}</Text>
         <Text style={styles.subtitle}>{t('check.subtitle')}</Text>
-        {params.shared ? <Banner tone="info">{t('check.share')}</Banner> : null}
+        {params.shared && sharedText ? <Banner tone="info">{t('check.share')}</Banner> : null}
 
         <Card>
           <Label>{t('check.inputLabel')}</Label>
@@ -173,6 +175,13 @@ export function CheckDealScreen() {
       </ScrollView>
     </SafeAreaView>
   )
+}
+
+/** First plain-text (or link) payload shared into the app from another app. */
+function sharedTextFrom(payloads: readonly SharePayload[]) {
+  const payload = payloads.find((item) => item.shareType === 'text' || item.shareType === 'url')
+  const value = payload?.value.trim()
+  return value ? value : undefined
 }
 
 function NumberField({

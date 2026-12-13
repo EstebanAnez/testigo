@@ -49,20 +49,29 @@ npm install
 npm run android
 ```
 
+On Windows, the native build can fail with `ninja: error: mkdir(...)` (path too long). Install CMake 3.31.6 from Android Studio's SDK Manager (SDK Tools tab, tick Show Package Details) and add `cmake.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk\\cmake\\3.31.6` to `app/android/local.properties`. Its ninja handles long paths.
+
 The app reads `EXPO_PUBLIC_PROXY_URL` and `EXPO_PUBLIC_SOLANA_RPC_URL` (see `app/.env.example`).
 
 ## Built during the hackathon (from Dec 1, 2026)
 
 All code in this repository was written during the hackathon.
 
+Verified on an Android 16 emulator (Pixel 8 profile) with live CoinGecko data through the local proxy:
+
+- **Today:** the fair range for USDT or USDC in ARS, BRL, MXN, CLP or EUR, the CoinGecko price with its 24 h change, how far local exchanges trade from it, a 30-day chart, and the local exchange evidence (exchange, price, 24 h volume, spread). The range widens when fewer than 3 exchanges report. "Updated X s ago" and "Data by CoinGecko API" on each card. Screenshots: [`docs/evidence/m1-today-ars-en.png`](docs/evidence/m1-today-ars-en.png), [`docs/evidence/m1-today-chart-evidence-en.png`](docs/evidence/m1-today-chart-evidence-en.png).
+- **Check a deal:** paste an offer (or try an example). Testigo reads the side, amount, rate, coin and currency, including Spanish number formats ("1.560", "1540,50") and slang ("lucas", "c/u", "u$d"), shows what it understood, lets you fix any field, and gives a verdict: Fair, Expensive or Too good to be true, with totals and the gap in % and local currency. Too good to be true shows a scam warning and a "Witness this deal" button that opens a placeholder. Screenshots: [`docs/evidence/m1-check-too-good-es.png`](docs/evidence/m1-check-too-good-es.png), [`docs/evidence/m1-check-scam-warning-es.png`](docs/evidence/m1-check-scam-warning-es.png).
+- **Share intake:** Testigo appears in Android's share sheet for text; a shared offer opens Check a deal already filled in (tested with an adb SEND intent). Screenshots: [`docs/evidence/m2-share-sheet.png`](docs/evidence/m2-share-sheet.png), [`docs/evidence/m2-share-intake-es.png`](docs/evidence/m2-share-intake-es.png).
+- **Spanish and English:** follows the device language, with an ES/EN toggle that is remembered.
 - App scaffold from the official Solana Mobile template, configured for devnet.
 - CoinGecko proxy with query validation, caching, ticker filtering and statistics, covered by unit tests.
+- Pure, unit-tested offer parser (38 real-world offer messages), fair range and verdict logic. CI runs typecheck, lint and tests.
 
 ## Not built yet
 
 - Written but not yet verified on a device: a hidden developer screen that connects through Seeker Connect, signs in with Solana, signs a message and verifies it locally, requests a devnet airdrop, sends a devnet memo transaction and shows the proxy's CoinGecko data
-- Today screen (fair rate for USDT and USDC in local currency)
-- Check a deal (parse an offer like "vendo 200 usdt a 1540" and rate it Fair, Expensive or Too good to be true)
+- Live data in an installed build without the local proxy (the hosted proxy is not deployed yet)
+- Custom app icon (the template icon is still used)
 - Witness (Solana Pay request, watch the chain, catch fake tokens and short payments)
 - Receipt (both parties sign, hash anchored on devnet, .skr names, Seeker Genesis Token badge)
 - Judge mode (devnet demo payer that sends real test USDC or a labeled fake token)
