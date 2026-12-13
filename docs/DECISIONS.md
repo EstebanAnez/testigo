@@ -58,3 +58,38 @@ One entry per decision: what was decided, the options considered, and why. Newes
 
 - **Decision:** ignore `app/.agents/` and `app/.claude/`, and keep `app/skills-lock.json`.
 - **Why:** `solana-mobile create` installed the skills as absolute-path symlinks into the user profile, which break on other machines and would leak a local path in a public repo.
+
+## 2026-12-13: Install the SDK Command-line Tools from Google's repository manifest
+
+- **Decision:** downloaded `commandlinetools-win-17093898_latest.zip` (the archive listed for `cmdline-tools;latest` in https://dl.google.com/android/repository/repository2-3.xml), verified its SHA-1 against that manifest, and extracted it to `Sdk\cmdline-tools\latest`.
+- **Options:** wait for a manual Android Studio install; this.
+- **Why:** the Android Studio install had not landed (no `cmdline-tools` folder) and the session was unattended. It is the same package Android Studio installs, in the same place. Note: the bundled `sdkmanager` now wraps the new Android CLI and expects `/`-separated package paths when called from Git Bash (cmd splits on `;`).
+
+## 2026-12-13: Fair rate = CoinGecko anchor plus local exchange evidence, band spans both
+
+- **Decision:** the fair band is `[min(anchor, evidenceMin) * (1 - m), max(anchor, evidenceMax) * (1 + m)]` with `m` = 1.5% (3+ exchanges), 2.5% (1 to 2), 4% (none). The anchor is CoinGecko's aggregated `/simple/price`; local exchange tickers are shown as evidence with exchange names, prices and spread, and a "local exchanges trade X% above/below the global rate" line.
+- **Options:** anchor-only band; ticker median as the fair rate; a band centred on the anchor.
+- **Why:** Esteban asked for the aggregated price as the anchor, with tickers as supporting evidence and a wider band when fewer than 3 exchanges report. Measured on 2026-12-13: anchor ARS 1,631, Binance and Bitso ARS 1,757 to 1,763 (+8%). A band centred on the anchor would call the real Binance price "Expensive", which is wrong for an Argentine user, while the ticker median alone would present two exchanges as "the market". Spanning both keeps both facts visible and honest.
+
+## 2026-12-13: Public devnet faucet is closed
+
+- **Decision:** the dev screen and scripts treat airdrop failures (HTTP 410 "The RPC faucet is closed on this cluster", 429, limit messages) as "use https://faucet.solana.com"; the demo payer is funded by hand once and redistributes small amounts.
+- **Why:** `requestAirdrop` on api.devnet.solana.com now returns 410. Judge wallets will need fee SOL from the demo payer in Milestone 3.
+
+## 2026-12-13: Solana Pay subset instead of `@solana/pay`
+
+- **Decision:** implement transfer-request URL encode/parse, reference lookup and the verdict (real, short, fake token, failed) in `app/features/witness/witness-core.ts`, dependency free, shared by the app and the scripts.
+- **Options:** `@solana/pay` 1.2.0.
+- **Why:** `@solana/pay` 1.2.0 is built on `@solana/kit` 8.6, so it is compatible, but its entry imports `@solana/qr-code-styling` (a browser canvas library) into the React Native bundle, and `validateTransfer` only throws, so it cannot say "fake token" versus "short amount", which is Testigo's core output.
+
+## 2026-12-13: Impostor test token uses Token-2022 metadata
+
+- **Decision:** the devnet impostor is a Token-2022 mint with the MetadataPointer and TokenMetadata extensions ("Tether USD", USDT, 6 decimals), metadata JSON in `docs/token/impostor-usdt.json` and an on-chain `warning` field, both saying it is a worthless Testigo demo token on devnet.
+- **Options:** classic SPL Token plus a Metaplex metadata account.
+- **Why:** metadata lives inside the mint (one program, no Metaplex dependency, one transaction), and wallets and explorers read Token-2022 metadata. Real scam tokens on Solana mainnet use both programs, so either is a fair simulation.
+
+## 2026-12-13: Share intake with `expo-sharing`
+
+- **Decision:** receive shared text with `expo-sharing`'s `useIncomingShare()` (Expo SDK 58), enabled through its config plugin with `text/plain`, routed by `app/+native-intent.ts`.
+- **Options:** `expo-share-intent` (third party).
+- **Why:** the official Expo docs for SDK 58 document receiving shares on Android in `expo-sharing` (marked experimental). An official package matched to the SDK is lower risk than a third-party one.
