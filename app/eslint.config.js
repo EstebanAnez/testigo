@@ -7,4 +7,9 @@ module.exports = defineConfig([
   {
     ignores: ['dist/*'],
   },
+  {
+    // Plain Node scripts from the template.
+    files: ['scripts/**/*.js'],
+    languageOptions: { globals: { __dirname: 'readonly', process: 'readonly', require: 'readonly' } },
+  },
 ])

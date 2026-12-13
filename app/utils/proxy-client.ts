@@ -27,10 +27,12 @@ export interface HistoryData {
 
 export interface TickerRow {
   exchange: string
+  exchangeId: string
   base: string
   target: string
   price: number
   volume: number
+  volumeUsd: number | null
   trustScore: string | null
   lastTradedAt: string | null
 }
@@ -47,6 +49,7 @@ export interface TickerStats {
 export interface TickersData {
   coin: string
   vs: string
+  exchangesQueried: string[]
   tickers: TickerRow[]
   stats: TickerStats | null
   excluded: Record<string, number>

@@ -1,0 +1,56 @@
+import { RATE_DECIMALS, TOTAL_DECIMALS } from '@/features/market/currencies'
+import type { OfferFiat } from '@/features/deal/parse-offer'
+
+export type AppLocale = 'es' | 'en'
+
+const NUMBER_LOCALE: Record<AppLocale, string> = { en: 'en-US', es: 'es-AR' }
+
+function formatNumber(value: number, locale: AppLocale, decimals: number) {
+  return new Intl.NumberFormat(NUMBER_LOCALE[locale], {
+    maximumFractionDigits: decimals,
+    minimumFractionDigits: decimals,
+  }).format(value)
+}
+
+/** A per-dollar rate, e.g. "1.631,11 ARS" (es) or "1,631.11 ARS" (en). */
+export function formatRate(value: number, fiat: OfferFiat, locale: AppLocale) {
+  return `${formatNumber(value, locale, RATE_DECIMALS[fiat])} ${fiat}`
+}
+
+/** The rate number alone, for big display. */
+export function formatRateNumber(value: number, fiat: OfferFiat, locale: AppLocale) {
+  return formatNumber(value, locale, RATE_DECIMALS[fiat])
+}
+
+export function formatTotal(value: number, fiat: OfferFiat, locale: AppLocale) {
+  return `${formatNumber(value, locale, TOTAL_DECIMALS[fiat])} ${fiat}`
+}
+
+/** Stablecoin or dollar amounts: two decimals unless whole. */
+export function formatUsd(value: number, asset: string, locale: AppLocale) {
+  const decimals = Number.isInteger(value) ? 0 : 2
+  return `${formatNumber(value, locale, decimals)} ${asset}`
+}
+
+/** A fraction as a signed percentage: 0.0812 -> "+8.1%". */
+export function formatSignedPercent(fraction: number, locale: AppLocale, decimals = 1) {
+  const rounded = Number((fraction * 100).toFixed(decimals))
+  const sign = rounded > 0 ? '+' : rounded < 0 ? '−' : ''
+  return `${sign}${formatNumber(Math.abs(rounded), locale, decimals)}%`
+}
+
+export function formatPercent(fraction: number, locale: AppLocale, decimals = 1) {
+  return `${formatNumber(Math.abs(fraction) * 100, locale, decimals)}%`
+}
+
+/** Seconds since a timestamp, never negative. */
+export function secondsSince(timestampMs: number, nowMs: number) {
+  return Math.max(0, Math.floor((nowMs - timestampMs) / 1000))
+}
+
+/** Short day label for chart axes, e.g. "14 nov" / "Nov 14". */
+export function formatDay(timestampMs: number, locale: AppLocale) {
+  return new Intl.DateTimeFormat(NUMBER_LOCALE[locale], { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
+    new Date(timestampMs),
+  )
+}
