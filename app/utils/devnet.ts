@@ -1,0 +1,72 @@
+import { Address, lamports, Signature } from '@solana/kit'
+import { Client } from '@wallet-ui/react-native-kit'
+import { formatError } from '@/utils/format-error'
+
+export const DEVNET_FAUCET_URL = 'https://faucet.solana.com'
+
+export function explorerTxUrl(signature: string) {
+  return `https://explorer.solana.com/tx/${signature}?cluster=devnet`
+}
+
+export function explorerAddressUrl(address: string) {
+  return `https://explorer.solana.com/address/${address}?cluster=devnet`
+}
+
+/** Public devnet answers airdrop abuse with HTTP 429 or a JSON-RPC error mentioning limits. */
+export function isAirdropRateLimited(error: unknown) {
+  let details = ''
+  try {
+    // SolanaError keeps the HTTP status and RPC message in non-enumerable fields and its context.
+    details = JSON.stringify(error, (_key, value) => (typeof value === 'bigint' ? value.toString() : value))
+    if (error && typeof error === 'object' && 'context' in error) {
+      details += JSON.stringify((error as { context: unknown }).context, (_key, value) =>
+        typeof value === 'bigint' ? value.toString() : value,
+      )
+    }
+  } catch {
+    // Unserializable error: fall back to the message only.
+  }
+  const text = `${formatError(error)} ${details}`.toLowerCase()
+  return /429|too many requests|rate limit|limit reached|airdrop request limit|faucet has run dry/.test(text)
+}
+
+export type AirdropResult =
+  | { status: 'confirmed'; signature: Signature }
+  | { status: 'rate-limited'; message: string }
+  | { status: 'failed'; message: string }
+
+export async function requestDevnetAirdrop(client: Client, address: Address, sol = 1): Promise<AirdropResult> {
+  try {
+    const signature = await client.rpc.requestAirdrop(address, lamports(BigInt(sol * 1_000_000_000))).send()
+    await waitForConfirmation(client, signature)
+    return { signature, status: 'confirmed' }
+  } catch (error) {
+    if (isAirdropRateLimited(error)) {
+      return {
+        message: `The public devnet faucet is rate limiting this RPC. Open ${DEVNET_FAUCET_URL} in a browser and paste the address instead.`,
+        status: 'rate-limited',
+      }
+    }
+    return { message: formatError(error), status: 'failed' }
+  }
+}
+
+/**
+ * Polls getSignatureStatuses instead of using a websocket subscription, which keeps this working
+ * behind RPC providers and proxies that do not offer websockets.
+ */
+export async function waitForConfirmation(client: Client, signature: Signature, timeoutMs = 45_000) {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    const { value } = await client.rpc.getSignatureStatuses([signature]).send()
+    const status = value[0]
+    if (status?.err) {
+      throw new Error(`Transaction failed: ${JSON.stringify(status.err)}`)
+    }
+    if (status?.confirmationStatus === 'confirmed' || status?.confirmationStatus === 'finalized') {
+      return status.confirmationStatus
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1_500))
+  }
+  throw new Error('Timed out waiting for confirmation; check the explorer link before retrying')
+}
