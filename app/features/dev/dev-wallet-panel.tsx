@@ -1,5 +1,6 @@
 import Clipboard from '@react-native-clipboard/clipboard'
-import { SeekerConnectButton, WalletAvailability } from '@solana-mobile/seeker-connect-react-native'
+import { WalletAvailability } from '@solana-mobile/seeker-connect-react-native'
+import { SafeSeekerConnectButton } from '@/components/safe-seeker-connect-button'
 import { getAddMemoInstruction } from '@solana-program/memo'
 import { Address, getBase58Decoder, Signature } from '@solana/kit'
 import { useQuery } from '@tanstack/react-query'
@@ -184,7 +185,7 @@ export function DevWalletPanel() {
         </View>
       ) : (
         <View style={appStyles.stack}>
-          <SeekerConnectButton onPress={() => void connect()} style={{ height: 56 }} testID="connect-with-seeker" />
+          <SafeSeekerConnectButton onPress={() => void connect()} style={{ height: 56 }} testID="connect-with-seeker" />
           {connectError ? <Text style={appStyles.textDanger}>Connect failed: {connectError}</Text> : null}
         </View>
       )}
