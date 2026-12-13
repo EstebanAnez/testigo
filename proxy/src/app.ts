@@ -11,6 +11,7 @@ import {
   TICKER_EXCHANGES,
   type CoinId,
 } from './config.js'
+import { registerDemoRoutes, type DemoDeps } from './demo/routes.js'
 import { summarize } from './stats.js'
 import { DEFAULT_FILTER, filterTickers, type UpstreamTicker } from './tickers.js'
 
@@ -22,6 +23,8 @@ export interface AppDeps {
   fetch?: typeof fetch
   cache?: TtlCache
   now?: () => Date
+  /** Judge mode (devnet). Without a chain the demo endpoints answer 503 demo_disabled. */
+  demo?: DemoDeps
 }
 
 const vsSchema = z
@@ -81,13 +84,13 @@ export function createApp(deps: AppDeps) {
 
   const app = new Hono()
 
-  app.get('/', (c) => c.json({ name: 'testigo-proxy', endpoints: ['/health', '/rate', '/history', '/tickers'] }))
+  app.get('/', (c) => c.json({ name: 'testigo-proxy', endpoints: ['/health', '/rate', '/history', '/tickers', '/token', '/demo/info', '/demo/fund', '/demo/pay', '/demo/cosign'] }))
 
   app.get('/health', (c) => {
     c.header('Cache-Control', 'no-store')
     return c.json({
       cached: false,
-      data: { keyConfigured: Boolean(deps.getApiKey()), ok: true },
+      data: { demoConfigured: Boolean(deps.demo?.chain), keyConfigured: Boolean(deps.getApiKey()), ok: true },
       fetchedAt: now().toISOString(),
       source: SOURCE,
     })
@@ -178,6 +181,8 @@ export function createApp(deps: AppDeps) {
     })
     return ok(c, result)
   })
+
+  registerDemoRoutes(app, deps.demo ?? {})
 
   app.notFound((c) => {
     c.header('Cache-Control', 'no-store')

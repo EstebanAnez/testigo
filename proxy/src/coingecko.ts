@@ -3,7 +3,7 @@ export const COINGECKO_PRO_BASE_URL = 'https://pro-api.coingecko.com/api/v3'
 /** A failure the API maps to a clean JSON error. `status` is what Testigo returns, not upstream's. */
 export class ApiError extends Error {
   constructor(
-    readonly status: 400 | 404 | 500 | 502 | 503 | 504,
+    readonly status: 400 | 404 | 409 | 429 | 500 | 502 | 503 | 504,
     readonly code: string,
     message: string,
   ) {
