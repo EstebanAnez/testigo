@@ -55,16 +55,16 @@ claude mcp add --transport http coingecko-docs https://docs.coingecko.com/mcp
 
 Status: `[ ]` to do, `[~]` partly works, `[x]` works, `[!]` failed
 
-- [~] **1. Check the machine:** Node LTS, npm, git, JDK 17, Android Studio (SDK, Platform Tools, Emulator, Google APIs x86_64 image), ANDROID_HOME and PATH, hardware acceleration, long paths if needed.
+- [~] **1. Check the machine:** (2026-12-12: everything except sdkmanager/avdmanager, which need the SDK Command-line Tools) Node LTS, npm, git, JDK 17, Android Studio (SDK, Platform Tools, Emulator, Google APIs x86_64 image), ANDROID_HOME and PATH, hardware acceleration, long paths if needed.
 - [ ] **2. Emulator and Fake Wallet:** create and start a Pixel class emulator; install Fake Wallet (Solana Mobile CLI if supported, otherwise the APK from github.com/solana-mobile/mobile-wallet-adapter/releases with `adb install`); open it once so it creates its key.
-- [ ] **3. Scaffold and run:** app name `testigo`, package `com.estebananez.testigo`, devnet; development build running on the emulator.
+- [~] **3. Scaffold and run:** (scaffolded; first Android build pending the emulator) app name `testigo`, package `com.estebananez.testigo`, devnet; development build running on the emulator.
 - [ ] **4. Prove the wallet flow on devnet:** temporary test screen: connect with Fake Wallet, sign a message, sign and send a devnet memo transaction (airdrop first if needed). Show address, message signature, transaction signature and a devnet explorer link.
-- [ ] **5. CoinGecko proxy:** `/proxy` (Node + TypeScript + Hono, deployable to Vercel later), reads `COINGECKO_API_KEY` from `/proxy/.env`, 60 second cache. The emulator reaches the PC at 10.0.2.2. Show the three results on the test screen with "Data by CoinGecko API".
+- [~] **5. CoinGecko proxy:** (built and tested locally without a key; live key, Vercel and device display pending) `/proxy` (Node + TypeScript + Hono, deployable to Vercel later), reads `COINGECKO_API_KEY` from `/proxy/.env`, 60 second cache. The emulator reaches the PC at 10.0.2.2. Show the three results on the test screen with "Data by CoinGecko API".
   - `GET /rate?vs=ars`: USDT and USDC price (`/simple/price`)
   - `GET /history?vs=ars&days=30`: USDT price history (`/coins/tether/market_chart`)
   - `GET /tickers?coin=tether&vs=ars`: non-stale tickers whose target is ARS, with exchange name, price, volume and trust score, plus the median (`/coins/{id}/tickers`)
 - [ ] **6. Plan judge mode (don't build):** write the Milestone 3 notes below.
-- [ ] **7. Repo hygiene:** `git init`, `.gitignore` (node_modules, every .env, Android build outputs, keystores), README skeleton, first commit, public repo `EstebanAnez/testigo`, push. README sections: "What is Testigo", "Judge in 60 seconds", "How CoinGecko API is used", "How Solana Mobile is used", "Setup", "Built during the hackathon (from Dec 1, 2026)", "Not built yet".
+- [x] **7. Repo hygiene:** (pushed to github.com/EstebanAnez/testigo on 2026-12-12) `git init`, `.gitignore` (node_modules, every .env, Android build outputs, keystores), README skeleton, first commit, public repo `EstebanAnez/testigo`, push. README sections: "What is Testigo", "Judge in 60 seconds", "How CoinGecko API is used", "How Solana Mobile is used", "Setup", "Built during the hackathon (from Dec 1, 2026)", "Not built yet".
 
 At the end of Milestone 0: stop and give a checklist (works / partly works / failed), what's left, and anything to do by hand.
 
@@ -80,3 +80,13 @@ To be written in Milestone 0, step 6: funded devnet payer wallet, devnet USDC (C
   - Missing: JDK 17, Android Studio + SDK + adb + emulator, ANDROID_HOME, Windows Hypervisor Platform (off), Solana Mobile and CoinGecko skills, CoinGecko MCP servers.
   - Watch: only 27.1 GB free on C:. Aim for about 40 GB before installing the SDK and emulator.
   - **Next:** after the skills and MCP servers are installed and the conversation is restarted, verify them, then do one install at a time: free disk space, Windows Hypervisor Platform (needs a reboot), JDK 17, Android Studio, ANDROID_HOME and PATH.
+- 2026-12-12, session 2 (Phase A partial, C, E partial, H):
+  - Machine: Node 24.18, npm 11.16, git 2.56, gh logged in. Bundled JDK is OpenJDK 25.0.4 (fine for Gradle 9.3+ and AGP 9.2.1). Emulator 37.3.10 with WHPX acceleration usable. adb 37.0.3. Platforms 36.1 and 37.0, build-tools 36.0.0. 33 GB free on C:.
+  - Set at user level: JAVA_HOME (Android Studio jbr), ANDROID_HOME, and PATH entries %JAVA_HOME%\bin, platform-tools, emulator, cmdline-tools\latest\bin (PATH kept as an expandable string).
+  - Not done yet: the SDK has no cmdline-tools folder, so sdkmanager and avdmanager are missing. The CoinGecko MCP needs sign-in (/mcp) and coingecko-docs is not configured.
+  - Scaffolded app/ from expo-kit-minimal (Expo SDK 58, RN 0.88, @solana/kit 8.6, Seeker Connect RN 0.2.0). Renamed to Testigo, package com.estebananez.testigo, devnet only, RPC and proxy URL configurable through EXPO_PUBLIC_*.
+  - Fix: the template's tests failed with "Reentrant preset" (vitest-native 0.9.0 transforming React Native 0.88's own Babel preset). Upgraded vitest-native to 0.16.1. Excluded scripts/reset-project.test.ts (needs Windows symlinks). App: 45 tests pass, tsc clean.
+  - Dev screen written (hidden: hold the home title for 3 s): Seeker Connect connect, SIWS, sign message with local ed25519 verification, airdrop with rate limit fallback, devnet memo transaction, explorer links, disconnect, CoinGecko panel. Not yet run on a device.
+  - Proxy: Hono 5 + zod 4 + TypeScript 7 on Node 24, /health /rate /history /tickers, 60 s memory cache plus CDN Cache-Control, clean JSON errors, supported vs check cached daily. 32 tests pass. Local smoke test without a key OK.
+  - Finding: BOB is not a CoinGecko vs currency (ARS is). USDT/ARS tickers are many pages deep, so the proxy pages per exchange with exchange_ids.
+  - Repo: git init, .gitignore, .gitattributes, pre-commit secret guard (tested against fake secrets), CLAUDE.md, README skeleton, CI workflow, public repo created and pushed.
