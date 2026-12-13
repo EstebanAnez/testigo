@@ -145,9 +145,14 @@ export type WitnessVerdict =
  * mint but less is "short"; only other mints is "fake-token" (same name or symbol is irrelevant,
  * only the mint address counts).
  */
-export function classifyTransfer(tx: ParsedTransactionLike, expected: ExpectedTransfer): WitnessVerdict {
+export function classifyTransfer(
+  tx: ParsedTransactionLike,
+  expected: ExpectedTransfer,
+  options: { requireReference?: boolean } = {},
+): WitnessVerdict {
   const keys = tx.transaction.message.accountKeys.map((key) => (typeof key === 'string' ? key : key.pubkey))
-  if (!keys.includes(expected.reference)) return { kind: 'reference-missing' }
+  // A pasted signature has no reference to match; a watched request must carry its own.
+  if (options.requireReference !== false && !keys.includes(expected.reference)) return { kind: 'reference-missing' }
   if (!tx.meta) return { error: 'missing transaction metadata', kind: 'failed' }
   if (tx.meta.err) return { error: tx.meta.err, kind: 'failed' }
 
@@ -181,4 +186,30 @@ export function receivedByOwner(
     totals.set(balance.mint, entry)
   }
   return [...totals.values()].filter((entry) => entry.amount !== 0n)
+}
+
+/** The owner whose balance of `mint` dropped the most in this transaction: who paid. */
+export function senderOf(tx: ParsedTransactionLike, mint: string): string | null {
+  const pre = tx.meta?.preTokenBalances ?? []
+  const post = new Map((tx.meta?.postTokenBalances ?? []).map((balance) => [balance.accountIndex, balance]))
+  let best: { owner: string; drop: bigint } | null = null
+  for (const before of pre) {
+    if (before.mint !== mint || !before.owner) continue
+    const after = BigInt(post.get(before.accountIndex)?.uiTokenAmount.amount ?? '0')
+    const drop = BigInt(before.uiTokenAmount.amount) - after
+    if (drop > 0n && (!best || drop > best.drop)) best = { drop, owner: before.owner }
+  }
+  return best?.owner ?? null
+}
+
+/** Polling backoff for getSignaturesForAddress: 1.5 s, growing by half each time, capped at 8 s. */
+export function pollDelayMs(attempt: number): number {
+  return Math.min(Math.round(1500 * 1.5 ** Math.max(0, attempt)), 8000)
+}
+
+/** A payment request stays open this long; after that the screen shows "expired". */
+export const REQUEST_TTL_MS = 15 * 60 * 1000
+
+export function isExpired(createdAt: number, now: number, ttlMs = REQUEST_TTL_MS): boolean {
+  return now - createdAt >= ttlMs
 }
