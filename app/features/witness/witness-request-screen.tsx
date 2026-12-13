@@ -126,6 +126,11 @@ export function WitnessRequestScreen() {
           {amount} {token.symbol}
         </Text>
         <Text style={styles.tokenName}>{token.name}</Text>
+        {token.symbol !== asset ? (
+          <Text style={styles.standsIn} testID="qr-stands-in">
+            {t('witness.standsIn', { asset })}
+          </Text>
+        ) : null}
         <QrCode size={qrSize} testID="witness-qr" value={url} />
         <Text style={styles.scanHint}>{t('witness.scanHint', { wallet: shortAddress(expected.recipient) })}</Text>
         <DevnetNote />
@@ -220,4 +225,5 @@ const styles = StyleSheet.create({
   scanHint: { ...font.body, color: colors.text, textAlign: 'center' },
   screen: { backgroundColor: colors.bg, flex: 1 },
   tokenName: { ...font.heading, color: colors.textMuted, textAlign: 'center' },
+  standsIn: { ...font.small, color: colors.textMuted, textAlign: 'center' },
 })
