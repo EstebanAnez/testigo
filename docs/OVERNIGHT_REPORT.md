@@ -10,7 +10,7 @@ Testigo opens on a clear "fair dollar rate" screen for ARS (or BRL, MXN, CLP, EU
 
 | Item | Status | Evidence |
 | --- | --- | --- |
-| Contributor rule: only Esteban in commits; commit-msg hook rejects AI attribution | works | hook tested with 6 forbidden patterns; `git log` shows only Esteban Anez |
+| Contributor rule: only Esteban in commits; commit-msg hook rejects co-author and tool attribution lines | works | hook tested with 6 forbidden patterns; `git log` shows only Esteban Anez |
 | B. Emulator `testigo_pixel` + Fake Wallet 2.3.0 | works | `m0-fakewallet-first-open.png`, `m0-fakewallet-authorize.png` |
 | C. First Android build | works (after a fix) | path-length fix: SDK CMake 3.31.6, see DECISIONS |
 | D. Connect (Seeker Connect, falls back to Fake Wallet) | works | `m0-dev-siws-sign-verified.png` |

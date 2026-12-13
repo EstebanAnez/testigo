@@ -159,7 +159,7 @@ Status 2026-12-13: payer created; scripts written and typechecked; the mint, tra
   - Finding: BOB is not a CoinGecko vs currency (ARS is). USDT/ARS tickers are many pages deep, so the proxy pages per exchange with exchange_ids.
   - Repo: git init, .gitignore, .gitattributes, pre-commit secret guard (tested against fake secrets), CLAUDE.md, README skeleton, CI workflow, public repo created and pushed.
 - 2026-12-13, overnight session (autonomous; manual items in docs/WAITING_FOR_ESTEBAN.md):
-  - Contributor rule: commit-msg hook rejects AI attribution lines; all commits by Esteban Anez with the GitHub noreply email.
+  - Contributor rule: commit-msg hook rejects co-author and tool attribution lines; all commits by Esteban Anez with the GitHub noreply email.
   - Installed cmdline-tools (checksum verified), system image android-36 google_apis x86_64, build-tools 37.0.0, CMake 3.31.6. Created and booted testigo_pixel; Fake Wallet 2.3.0 installed.
   - Devnet: demo payer created (secret only in proxy/.env); public faucet returns HTTP 410, so funding waits for Esteban (WAITING 1 and 2). Phase G scripts written and typechecked; impostor mint and transfer spikes not run (payer has no SOL).
   - Proxy live with the paid key on 127.0.0.1:8787: /rate, /history (721 hourly points), /tickers (ARS: Binance + Bitso). Vercel deploy waits for Esteban (WAITING 3).
