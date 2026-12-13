@@ -40,7 +40,7 @@ export function TodayScreen() {
           <Pressable
             accessibilityHint="Long press for developer checks"
             delayLongPress={3000}
-            onLongPress={() => router.push('/dev')}
+            onLongPress={__DEV__ ? () => router.push('/dev') : undefined}
             testID="home-title"
           >
             <Text style={styles.brand}>Testigo</Text>
