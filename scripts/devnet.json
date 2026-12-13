@@ -1,0 +1,8 @@
+{
+  "cluster": "devnet",
+  "usdcMint": "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU",
+  "notes": {
+    "usdcMint": "Circle devnet USDC, from developers.circle.com/stablecoins/usdc-contract-addresses (Solana Devnet)."
+  },
+  "payer": "3ZPcyyc13G3gUyRbJgFhiLEecAWR7Z9hgk64Thbn3bBy"
+}

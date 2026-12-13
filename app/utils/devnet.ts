@@ -12,7 +12,10 @@ export function explorerAddressUrl(address: string) {
   return `https://explorer.solana.com/address/${address}?cluster=devnet`
 }
 
-/** Public devnet answers airdrop abuse with HTTP 429 or a JSON-RPC error mentioning limits. */
+/**
+ * The public devnet RPC no longer airdrops: it answers 410 "The RPC faucet is closed on this cluster".
+ * Other RPCs answer abuse with HTTP 429 or a JSON-RPC error mentioning limits. Both mean: use the web faucet.
+ */
 export function isAirdropRateLimited(error: unknown) {
   let details = ''
   try {
@@ -27,7 +30,7 @@ export function isAirdropRateLimited(error: unknown) {
     // Unserializable error: fall back to the message only.
   }
   const text = `${formatError(error)} ${details}`.toLowerCase()
-  return /429|too many requests|rate limit|limit reached|airdrop request limit|faucet has run dry/.test(text)
+  return /429|410|too many requests|rate limit|limit reached|airdrop request limit|faucet has run dry|faucet is closed/.test(text)
 }
 
 export type AirdropResult =
@@ -43,7 +46,7 @@ export async function requestDevnetAirdrop(client: Client, address: Address, sol
   } catch (error) {
     if (isAirdropRateLimited(error)) {
       return {
-        message: `The public devnet faucet is rate limiting this RPC. Open ${DEVNET_FAUCET_URL} in a browser and paste the address instead.`,
+        message: `This RPC does not hand out devnet SOL right now. Open ${DEVNET_FAUCET_URL} in a browser and paste the address instead.`,
         status: 'rate-limited',
       }
     }

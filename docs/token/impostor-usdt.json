@@ -1,0 +1,10 @@
+{
+  "name": "Tether USD",
+  "symbol": "USDT",
+  "description": "WORTHLESS TESTIGO DEMO TOKEN ON SOLANA DEVNET. This is not Tether and has no value. It exists only so the Testigo app can demonstrate how it detects fake \"USDT\" tokens that copy a real token's name and symbol. See https://github.com/EstebanAnez/testigo",
+  "external_url": "https://github.com/EstebanAnez/testigo",
+  "attributes": [
+    { "trait_type": "network", "value": "devnet" },
+    { "trait_type": "purpose", "value": "scam-detection demo, worthless" }
+  ]
+}

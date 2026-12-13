@@ -13,6 +13,13 @@ describe('isAirdropRateLimited', () => {
     expect(isAirdropRateLimited(error)).toBe(true)
   })
 
+  it('treats the closed public devnet faucet (HTTP 410) as a faucet fallback case', () => {
+    const error = Object.assign(new Error('HTTP error (410): Gone'), {
+      context: { message: 'The RPC faucet is closed on this cluster. Request test SOL at https://faucet.solana.com' },
+    })
+    expect(isAirdropRateLimited(error)).toBe(true)
+  })
+
   it('survives bigint values in the context', () => {
     const error = Object.assign(new Error('Something else'), { context: { lamports: 1n } })
     expect(isAirdropRateLimited(error)).toBe(false)
