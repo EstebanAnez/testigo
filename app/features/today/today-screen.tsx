@@ -154,7 +154,7 @@ function RateCard({ asset, coin, updatedAt }: { asset: Asset; coin: CoinMarket; 
           </Text>
         </View>
         {coin.change24h !== null ? (
-          <Text style={[styles.change, { color: coin.change24h >= 0 ? colors.fair : colors.danger }]}>
+          <Text style={[styles.change, { color: changeColor(coin.change24h) }]}>
             {t('today.change24h', { percent: formatSignedPercent(coin.change24h / 100, locale) })}
           </Text>
         ) : null}
@@ -239,6 +239,12 @@ function EvidenceCard({ asset, coin }: { asset: Asset; coin: CoinMarket }) {
       <CoinGeckoAttribution />
     </Card>
   )
+}
+
+/** change24h is in percent. Anything that rounds to 0.0% is shown neutral, not red or green. */
+function changeColor(change24h: number) {
+  if (Math.abs(change24h) < 0.05) return colors.textMuted
+  return change24h > 0 ? colors.fair : colors.danger
 }
 
 const styles = StyleSheet.create({

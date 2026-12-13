@@ -8,14 +8,17 @@ const REFRESH_MS = 60_000
 
 export type MarketProblem = { kind: 'offline' } | { kind: 'error'; code: string } | { kind: 'empty' }
 
-/** A fetch that never reached the proxy (no network, DNS, refused) is "offline". */
+/**
+ * proxyGet turns every HTTP answer into a ProxyError, so any other failure means the request
+ * never reached the proxy (no network, DNS, refused, timed out): show it as "offline".
+ * React Native's fetch does not reliably reject with a TypeError, so the type is not checked.
+ */
 export function classifyError(error: unknown): MarketProblem {
   if (error instanceof ProxyError) {
     if (error.status === 404) return { kind: 'empty' }
     return { code: error.code, kind: 'error' }
   }
-  if (error instanceof TypeError) return { kind: 'offline' }
-  return { code: 'unknown', kind: 'error' }
+  return { kind: 'offline' }
 }
 
 export interface MarketState {
