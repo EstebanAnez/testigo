@@ -1,3 +1,82 @@
+# Milestone 3 report: 2026-12-13
+
+Milestone 3 session: Witness, judge mode, Receipt and release prep. Checked on the `testigo_pixel` emulator (debug build, local proxy on port 8787) or by the test suites. Screenshots are in [`docs/evidence/`](evidence) (`m3-*`). Manual steps are in [`docs/WAITING_FOR_ESTEBAN.md`](WAITING_FOR_ESTEBAN.md).
+
+## In one paragraph
+
+All Milestone 3 code is written, tested and committed. On the emulator, a judge can see the Witness flow up to the moment of payment: connect, enter an amount, show a valid Solana Pay QR, watch the chain, press the three judge buttons and verify a pasted signature, in English or Spanish. The last step is still blocked by two things only Esteban can do:
+
+- **Devnet funds:** the demo payer still has 0 SOL and no USDC, so the judge buttons answer "The demo wallet is out of devnet funds".
+- **Vercel deploy:** the proxy project does not exist yet, so a release APK has no backend.
+
+Until both are done, the three live verdicts, auto-funding, the Receipt, the release APK and the clean-install smoke test cannot run.
+
+## Start-of-session checks
+
+| Check | Result |
+| --- | --- |
+| Payer balance | 0 SOL, no USDC token account, no transactions (rechecked mid-session: still 0) |
+| Vercel `/health` | `testigo-proxy.vercel.app` returns DEPLOYMENT_NOT_FOUND; `vercel project ls` shows no `testigo-proxy` |
+| Local proxy `/health` | `keyConfigured: true`, `demoConfigured: true` |
+| Duplicate proxy | stopped; one proxy on port 8787 |
+
+## Priorities
+
+| # | Item | Status | Evidence |
+| --- | --- | --- | --- |
+| 1 | Judge mode backend: /demo/fund, /demo/pay (real, fake, short), /demo/cosign | partly works: guards verified by 64 proxy tests and live (`invalid_body`, `payer_empty`); no real send yet (no funds, no impostor mint) | `proxy/test/demo.test.ts` |
+| 2 | Witness: Solana Pay request, full-screen QR, backoff watcher, expiry, verify signature | works up to payment | `m3-witness-tab-en.png`, `m3-qr-en.png` (QR decoded back to the full `solana:` URL), `m3-verify-signature-en.png` (real devnet transaction, "Nothing reached you", finalized) |
+| 2 | Witness result screens: Real ✓, Fake ⛔, Short ⚠️ | partly works: classification unit-tested against a real devnet transfer; not seen live | `witness-chain.test.ts`, `witness-core.test.ts` |
+| 3 | Impostor report: CoinGecko verified data next to the received mint, "not tracked" flag, labeled mainnet lookalike sample | partly works: `/token-report` verified live; the card not yet seen on device (it needs a fake payment) | curl of `/token-report` |
+| 4 | In-app judge mode: banner, three buttons, over-cap guard, auto-fund on connect | partly works: UI and errors verified; fund and pay blocked on funds; timed 2-minute run not possible | `m3-judge-panel-en.png`, `m3-judge-panel-es.png` |
+| 5 | Receipt: canonical JSON, SHA-256, signMessage, demo cosign, memo anchor, share | partly works: code and 7 unit tests; screen unreachable without a Real ✓ verdict | `receipt-core.test.ts` |
+| 6 | Polish: screenshots of new screens, es/en, dev screen hidden | works | `m3-*-es.png`; dev screen now debug-only |
+| 7 | .skr names and Seeker Genesis Token badge | not built (time went to 1–6; stated in README) | |
+| 8 | Release APK against Vercel, clean-install smoke test, GitHub release draft | failed (blocked: Vercel not deployed, payer not funded) | WAITING 1–4 |
+| 8 | README | works | only verified claims; "Judge in 60 seconds" marked not available yet |
+| 8 | dApp Store readiness | partly works: listing, icon, feature graphic, 4 screenshots; CLI has no dry run and needs a publisher keypair and API key | `docs/dapp-store/listing.md` |
+| 8 | Demo video script | works | `docs/DEMO_SCRIPT.md` |
+
+## Bugs found on the emulator and fixed
+
+- **Route clash:** the Witness tab and the request screen were both `/witness`. The request screen is now `/witness-request`.
+- **Raw error code in the auto-fund banner:** replaced by plain-language text in both languages.
+- **USDT shown as "USDC":** a USDT deal showed "1000 USDC" on devnet (the stand-in token). A line under the token name now says "Stands in for USDT on devnet".
+- **Wrong rate-limit text:** funding showed "Too many simulated payments". The texts now fit both funding and payments.
+- **Dev screen in release:** it was reachable in release builds and is now debug-only.
+
+## Waiting for Esteban (in order)
+
+1. **Devnet SOL** for the payer `3ZPc…3bBy` from faucet.solana.com.
+2. **Devnet USDC** for the payer from faucet.circle.com.
+3. After 1, run `scripts/create-impostor-mint.ts` (or ask me to) and put the mint in `DEMO_IMPOSTOR_MINT`.
+4. **Vercel:** create the `testigo-proxy` project, set `COINGECKO_API_KEY`, `DEMO_PAYER_SECRET` and `DEMO_IMPOSTOR_MINT`, and deploy.
+5. Then I can run the remaining steps:
+   - the three verdicts and the Receipt on the emulator;
+   - the timed judge run;
+   - the release APK build;
+   - the wiped-emulator smoke test;
+   - new store screenshots;
+   - `gh release create v1.0.0 --draft`.
+6. **Optional:** dApp Store publisher keypair, portal registration (about 0.2 mainnet SOL) and API key.
+
+## Decisions (details in `docs/DECISIONS.md`)
+
+- **Judge guards:** refuse unless the RPC genesis hash is devnet. Hard caps of 50 tokens and 0.02 SOL. Limits in memory per IP and per wallet, with no database.
+- **Impostor report:** `/coins/{id}` for the real token, onchain token info for the received mint (404 = not tracked), and a real mainnet lookalike as a labeled sample.
+- **Devnet "real dollars":** devnet has no real USDT, so Circle devnet USDC stands in for both, and the UI says so.
+- **QR code:** drawn with Views from the `qr` package already in the dependency tree, so no new native or SVG library.
+- **Receipt:** canonical JSON with sorted keys, SHA-256, signMessage, demo counterparty labeled, and the hash anchored in a memo.
+- **Release builds:** they use only the hosted https proxy.
+
+## Top risks
+
+1. **Funds and Vercel arrive late.** The core demo (three verdicts, Receipt) has never run against the chain. The first funded run may surface bugs. Plan about 2 hours after both are in place for the end-to-end run, release build (about 4 to 40 minutes) and smoke test.
+2. **In-memory limits on Vercel.** Rate limits and "funded once" reset when a serverless instance restarts. The caps bound the cost (0.02 SOL and 50 test tokens per request), but a determined user could drain the payer faster than the limits suggest. Watch the payer balance during judging.
+3. **Disk space.** One debug build hit ENOSPC. About 11 GB is free; a release build for two ABIs needs several GB.
+
+---
+
 # Overnight report: 2026-12-13
 
 Autonomous session while Esteban slept. Everything below was checked on the `testigo_pixel` emulator (Pixel 8 profile, Android 16) or by the test suite; screenshots are in [`docs/evidence/`](evidence). Manual steps are in [`docs/WAITING_FOR_ESTEBAN.md`](WAITING_FOR_ESTEBAN.md).
