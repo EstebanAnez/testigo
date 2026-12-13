@@ -68,9 +68,77 @@ Status: `[ ]` to do, `[~]` partly works, `[x]` works, `[!]` failed
 
 At the end of Milestone 0: stop and give a checklist (works / partly works / failed), what's left, and anything to do by hand.
 
+## Milestones 1 and 2: task list (Phase I, written 2026-12-13)
+
+### Facts that shape the design (measured with the paid API on 2026-12-13)
+
+- CoinGecko's aggregated price (`/simple/price`, vs=ars) was **ARS 1,631** per USDT; the only local exchange markets (Binance, Bitso) traded at **ARS 1,757 to 1,763** (+8%). Argentina's "crypto dollar" premium is real and large.
+- Local fiat tickers exist for ARS (Binance, Bitso; USDC only Binance), BRL (Binance, Foxbit), MXN (Binance, Bitso), CLP (Buda), EUR (Kraken, Bitstamp). `trust_score` is null for all of them.
+- **BOB, COP, PEN, VES, PYG, UYU are not CoinGecko vs currencies.** Bolivia cannot get a CoinGecko fair rate.
+
+### Fair band (pure function `computeFairBand`, app/features/market)
+
+- **Anchor:** CoinGecko aggregated price for the coin in the chosen currency (`/rate`).
+- **Evidence:** filtered local exchange tickers (`/tickers`): which exchanges, prices, spread. Never presented as "the market" on its own.
+- **Band:** `low = min(anchor, evidenceMin) * (1 - margin)`, `high = max(anchor, evidenceMax) * (1 + margin)`, so the band always contains both the global rate and every local exchange price.
+- **Margin widens with thin evidence:** 1.5% with 3+ exchanges, 2.5% with 1 to 2, 4% with none (anchor only).
+- **Premium line:** when local exchanges exist, show "Local exchanges trade X% above/below CoinGecko's global rate".
+- Freshness: show "updated N s ago" from the proxy's `fetchedAt`; mark stale after 5 minutes.
+
+### Verdict (pure function `judgeOffer`)
+
+Perspective is always the reader of the offer. "vendo" (author sells USDT) means the reader buys; "compro" (author buys) means the reader sells.
+
+| Reader | Price vs band | Verdict |
+| --- | --- | --- |
+| buys | above `high` | **Expensive** |
+| buys | inside band, or up to 2% under `low` | **Fair** |
+| buys | more than 2% under `low` | **Too good to be true** (sellers do not undercut every exchange; typical of fake tokens, reversed bank transfers, short payments) |
+| sells | below `low` | **Expensive** (bad rate for you) |
+| sells | inside band, or up to 2% over `high` | **Fair** |
+| sells | more than 2% over `high` | **Too good to be true** (buyers do not overpay every exchange; typical of fake payment receipts) |
+| any | currency without a CoinGecko rate (BOB) | **No fair rate**: show parsed totals only and say why |
+
+Shown with the verdict: totals in fiat and USD, gap in % and in fiat versus the nearest band edge, and versus the CoinGecko rate and the local exchange median when available. Too good to be true shows a short scam warning and a "Witness this deal" button (placeholder screen until Milestone 3).
+
+### Offer parser (pure function `parseOffer`, app/features/deal)
+
+Output: `{ side: 'sell'|'buy'|null, asset: 'USDT'|'USDC'|'USD'|null, amount, rate, fiat: 'ARS'|'BOB'|...|null, total, notes[] }`, every field nullable and correctable in the UI.
+
+- Side: vendo/vendemos/venta/ofrezco/sell = author sells; compro/compramos/busco/necesito/buy = author buys.
+- Asset: usdt, tether, usdc, u$d, u$s, usd, dólares/dolares, verdes, "dls".
+- Fiat: pesos/ars/$ (Argentina default), bs/bob/bolivianos, reales/brl, mxn.
+- Numbers: "1.540" and "1540" are 1540; "1.540,50" and "1540,50" are 1540.5; "6,96" is 6.96; "1,535" with three decimals after a comma in ARS context is 1535; "1.5k"/"1,5k" is 1500; **"lucas"** multiplies by 1000 ("300 lucas" = ARS 300,000; "1,54 lucas" = 1540).
+- Rate cues: "a", "@", "x", "por", "c/u", "cada uno"; "1540 x usdt" means rate 1540. Amount cues: the number next to the asset word.
+- If only total and amount are present, derive rate; if rate is implausible for the fiat (ARS rate under 100 with "lucas" absent), add a note instead of guessing.
+- Tests: at least 30 real-world strings, including "vendo 200 usdt a 1540", "compro 500 u$d a 1.535", "1540 x usdt", "200 dólares a 6,96 bs", "Vendo 1.000 USDT @ 1.545,50", "compro usdc 300 a 1550 pesos", "te dejo 100 usdt en 154 lucas", emojis, line breaks, uppercase, missing fields.
+
+### Screens and navigation (expo-router, matching the template)
+
+- `app/(tabs)/index.tsx` **Today**: coin switch (USDT/USDC), currency picker (ARS default; BRL, MXN, CLP, EUR), headline fair band, CoinGecko rate, premium line, 30 day chart, exchange evidence list, updated N s ago, "Data by CoinGecko API". Loading skeleton, empty (no tickers), offline (cached data plus banner) and error (retry) states.
+- `app/(tabs)/check.tsx` **Check a deal**: paste box (prefilled from share intake), parsed fields as editable chips, verdict card, totals, warning, Witness button.
+- `app/witness.tsx` placeholder until Milestone 3; `app/dev.tsx` stays behind the hidden gesture.
+- Data fetching: React Query (already in the template) against the proxy, `staleTime` 30 s, `refetchInterval` 60 s on Today, retry 2.
+- Chart: no new chart library; draw the 30 day line with react-native-svg only if it is already a dependency, otherwise a simple bar sparkline from Views (no new dependency).
+- Styling: the template's plain `StyleSheet` with a small theme module (colors, spacing, type scale). High contrast, 48 dp minimum touch targets, one primary action per screen.
+- i18n: a tiny typed dictionary (es, en) chosen from the device locale (`expo-localization` only if already installed; otherwise `Intl.DateTimeFormat().resolvedOptions().locale`), with a manual toggle stored in AsyncStorage (already a dependency).
+- Share intake: `expo-sharing` (SDK 58) `useIncomingShare()` with the config plugin `android.enabled` and `singleShareMimeTypes: ["text/plain"]`, routed through `app/+native-intent.ts` to Check a deal. Experimental per Expo docs; test with `adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "..."`.
+
 ## Milestone 3 notes: judge mode
 
-To be written in Milestone 0, step 6: funded devnet payer wallet, devnet USDC (Circle faucet), devnet fake "Tether USD" test mint, and the payer key in the proxy `.env` (devnet only).
+Status 2026-12-13: payer created; scripts written and typechecked; the mint, transfers and verification wait for faucet SOL (scripts in `/scripts`, public addresses in `scripts/devnet.json`):
+
+- **Demo payer:** `3ZPcyyc13G3gUyRbJgFhiLEecAWR7Z9hgk64Thbn3bBy`. Secret only in `proxy/.env` as `DEMO_PAYER_SECRET` (devnet only). Funding: the public devnet RPC faucet is closed (HTTP 410), so SOL comes from faucet.solana.com (manual, see WAITING_FOR_ESTEBAN.md).
+- **Devnet USDC:** `4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU` (Circle docs, Solana Devnet). Classic SPL Token program. Funded from faucet.circle.com (manual, 20 USDC per 2 hours).
+- **Impostor mint:** Token-2022 with the MetadataPointer + TokenMetadata extensions (name "Tether USD", symbol "USDT", 6 decimals, metadata JSON in `docs/token/impostor-usdt.json` saying it is a worthless Testigo demo token on devnet, plus an on-chain `warning` field). Chosen over Metaplex because Token-2022 metadata lives in the mint itself (one program, no extra account or dependency) and Phantom, Solflare and explorers read it.
+- **Witness loop:** `send-referenced-transfer.ts` adds a fresh reference key as a read-only account on `transferChecked`; `verify-reference.ts` finds it with `getSignaturesForAddress(reference)` and classifies the jsonParsed transaction with `classifyTransfer` (real, short, fake token, failed, nothing received) from `app/features/witness/witness-core.ts`.
+- **Solana Pay library:** `@solana/pay` 1.2.0 is built on `@solana/kit` 8.6 (compatible), but its entry imports `@solana/qr-code-styling` (browser canvas) and its `validateTransfer` only throws, so it cannot report "fake token" versus "short". Testigo implements the needed subset (URL encode/parse, reference lookup, verdicts) in the witness core.
+- **Proxy demo payer endpoint (to build):** `POST /demo/pay { wallet, kind: 'usdc'|'impostor', amount, reference }`. Refuses unless `getGenesisHash()` equals devnet's `EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG`; rate limit per wallet (for example 3 per hour, in memory plus Vercel KV if available); caps amounts (max 5 USDC, 5 fake USDT); also drips 0.01 SOL to the judge wallet once so it can pay the receipt memo fee (the public faucet is closed).
+- **Impostor report (research):** devnet mints are not indexed by CoinGecko onchain. Design: for the expected token show CoinGecko verified data (`/onchain/networks/solana/tokens/{USDT mainnet mint}`); treat "not tracked by CoinGecko" as a warning signal; if a real mainnet lookalike exists, show its report clearly labeled "Sample: a real lookalike on mainnet". MCP checks on 2026-12-13 (`/onchain/networks/solana/tokens/{address}` and `/info`):
+  - Real USDT `Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB`: coingecko_coin_id `tether`, gt_verified true, gt_score 79, 2,962,919 holders, top 10 hold 60%.
+  - Lookalike `HBiHPHC6JFCE3cfCrERiFnJUVTzGErhZm9RmsTtzDJUb` (name "Tether USD", symbol USDT, same as our impostor): no coingecko_coin_id, not verified, gt_score 42, **93 holders, top 10 hold 98%**, pools created 2025-10-11, and it trades near $1.00 (so price alone proves nothing). Best candidate for the labeled sample report.
+  - Search for "USDT"/"Tether" on Solana returns 33 non-canonical tokens using the name or symbol.
+  - Unknown mint (our devnet payer address): HTTP 404 "Not found", which the app should show as "Not tracked by CoinGecko: treat as a warning".
 
 ## Progress log
 
