@@ -1,3 +1,4 @@
+import type { Hono } from 'hono'
 import { createApp } from './create-app.js'
 import { createDemoChain } from './demo/chain.js'
 import { DEFAULT_DEVNET_RPC_URL, DEVNET_IMPOSTOR_MINT } from './demo/config.js'
@@ -5,7 +6,8 @@ import { DEFAULT_DEVNET_RPC_URL, DEVNET_IMPOSTOR_MINT } from './demo/config.js'
 const demoSecret = () => process.env.DEMO_PAYER_SECRET?.trim() || undefined
 
 // Vercel's Hono integration serves the default export of src/index.ts with zero configuration.
-const app = createApp({
+// It only accepts an entry file that imports 'hono' itself, hence the explicit type.
+const app: Hono = createApp({
   demo: {
     // Judge mode is on only where DEMO_PAYER_SECRET is set; the secret is read lazily and never logged.
     chain: demoSecret()
