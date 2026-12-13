@@ -1,0 +1,8 @@
+#!/bin/sh
+# Rejects commit messages that credit anyone but the repository owner or mention tooling vendors.
+msg_file="$1"
+if grep -Eiq 'co-authored-by|generated with|claude|anthropic' "$msg_file"; then
+  echo "commit-msg: message contains a forbidden attribution or vendor mention; rewrite it." >&2
+  exit 1
+fi
+exit 0
