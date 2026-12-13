@@ -55,15 +55,15 @@ claude mcp add --transport http coingecko-docs https://docs.coingecko.com/mcp
 
 Status: `[ ]` to do, `[~]` partly works, `[x]` works, `[!]` failed
 
-- [~] **1. Check the machine:** (2026-12-12: everything except sdkmanager/avdmanager, which need the SDK Command-line Tools) Node LTS, npm, git, JDK 17, Android Studio (SDK, Platform Tools, Emulator, Google APIs x86_64 image), ANDROID_HOME and PATH, hardware acceleration, long paths if needed.
-- [ ] **2. Emulator and Fake Wallet:** create and start a Pixel class emulator; install Fake Wallet (Solana Mobile CLI if supported, otherwise the APK from github.com/solana-mobile/mobile-wallet-adapter/releases with `adb install`); open it once so it creates its key.
-- [~] **3. Scaffold and run:** (scaffolded; first Android build pending the emulator) app name `testigo`, package `com.estebananez.testigo`, devnet; development build running on the emulator.
+- [x] **1. Check the machine:** (2026-12-13: cmdline-tools installed from Google's manifest; sdkmanager and avdmanager work) Node LTS, npm, git, JDK 17, Android Studio (SDK, Platform Tools, Emulator, Google APIs x86_64 image), ANDROID_HOME and PATH, hardware acceleration, long paths if needed.
+- [x] **2. Emulator and Fake Wallet:** (2026-12-13: AVD testigo_pixel, Android 16 google_apis x86_64, 3 GB; Fake Wallet 2.3.0 installed and key generated; evidence docs/evidence/m0-fakewallet-first-open.png) create and start a Pixel class emulator; install Fake Wallet (Solana Mobile CLI if supported, otherwise the APK from github.com/solana-mobile/mobile-wallet-adapter/releases with `adb install`); open it once so it creates its key.
+- [x] **3. Scaffold and run:** (2026-12-13: debug build runs on testigo_pixel after the CMake 3.31.6 fix, see DECISIONS) app name `testigo`, package `com.estebananez.testigo`, devnet; development build running on the emulator.
 - [ ] **4. Prove the wallet flow on devnet:** temporary test screen: connect with Fake Wallet, sign a message, sign and send a devnet memo transaction (airdrop first if needed). Show address, message signature, transaction signature and a devnet explorer link.
 - [~] **5. CoinGecko proxy:** (built and tested locally without a key; live key, Vercel and device display pending) `/proxy` (Node + TypeScript + Hono, deployable to Vercel later), reads `COINGECKO_API_KEY` from `/proxy/.env`, 60 second cache. The emulator reaches the PC at 10.0.2.2. Show the three results on the test screen with "Data by CoinGecko API".
   - `GET /rate?vs=ars`: USDT and USDC price (`/simple/price`)
   - `GET /history?vs=ars&days=30`: USDT price history (`/coins/tether/market_chart`)
   - `GET /tickers?coin=tether&vs=ars`: non-stale tickers whose target is ARS, with exchange name, price, volume and trust score, plus the median (`/coins/{id}/tickers`)
-- [ ] **6. Plan judge mode (don't build):** write the Milestone 3 notes below.
+- [x] **6. Plan judge mode (don't build):** Milestone 3 notes written below.
 - [x] **7. Repo hygiene:** (pushed to github.com/EstebanAnez/testigo on 2026-12-12) `git init`, `.gitignore` (node_modules, every .env, Android build outputs, keystores), README skeleton, first commit, public repo `EstebanAnez/testigo`, push. README sections: "What is Testigo", "Judge in 60 seconds", "How CoinGecko API is used", "How Solana Mobile is used", "Setup", "Built during the hackathon (from Dec 1, 2026)", "Not built yet".
 
 At the end of Milestone 0: stop and give a checklist (works / partly works / failed), what's left, and anything to do by hand.
@@ -158,3 +158,12 @@ Status 2026-12-13: payer created; scripts written and typechecked; the mint, tra
   - Proxy: Hono 5 + zod 4 + TypeScript 7 on Node 24, /health /rate /history /tickers, 60 s memory cache plus CDN Cache-Control, clean JSON errors, supported vs check cached daily. 32 tests pass. Local smoke test without a key OK.
   - Finding: BOB is not a CoinGecko vs currency (ARS is). USDT/ARS tickers are many pages deep, so the proxy pages per exchange with exchange_ids.
   - Repo: git init, .gitignore, .gitattributes, pre-commit secret guard (tested against fake secrets), CLAUDE.md, README skeleton, CI workflow, public repo created and pushed.
+- 2026-12-13, overnight session (autonomous; manual items in docs/WAITING_FOR_ESTEBAN.md):
+  - Contributor rule: commit-msg hook rejects AI attribution lines; all commits by Esteban Anez with the GitHub noreply email.
+  - Installed cmdline-tools (checksum verified), system image android-36 google_apis x86_64, build-tools 37.0.0, CMake 3.31.6. Created and booted testigo_pixel; Fake Wallet 2.3.0 installed.
+  - Devnet: demo payer created (secret only in proxy/.env); public faucet returns HTTP 410, so funding waits for Esteban (WAITING 1 and 2). Phase G scripts written and typechecked; impostor mint and transfer spikes not run (payer has no SOL).
+  - Proxy live with the paid key on 127.0.0.1:8787: /rate, /history (721 hourly points), /tickers (ARS: Binance + Bitso). Vercel deploy waits for Esteban (WAITING 3).
+  - First Android build failed on a Windows path length limit in reanimated's ninja step. Fixed by pointing Gradle at SDK CMake 3.31.6 (ninja 1.12.1, long path aware) via android/local.properties. Build passes in about 13 minutes.
+  - M1/M2 logic: offer parser (38 real-world strings), fair band, verdict, view model, formatting and i18n tests. 158 app tests pass; tsc and eslint clean; lint added to CI.
+  - M1 UI on the emulator with live data: Today (fair range, CoinGecko price, 24 h change, premium line, updated-ago, 30-day chart, exchange evidence, attribution on each card), Check a deal (paste, examples, editable fields, verdict, totals, gap, scam warning, witness placeholder), ES/EN toggle. Evidence in docs/evidence/m1-*.png.
+  - In progress: share intake (expo-sharing plugin added; native rebuild running), offline/error state screenshots, BRL screenshots, Phase D wallet checks on the emulator, release APK (Phase F).

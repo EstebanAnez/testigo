@@ -93,3 +93,15 @@ One entry per decision: what was decided, the options considered, and why. Newes
 - **Decision:** receive shared text with `expo-sharing`'s `useIncomingShare()` (Expo SDK 58), enabled through its config plugin with `text/plain`, routed by `app/+native-intent.ts`.
 - **Options:** `expo-share-intent` (third party).
 - **Why:** the official Expo docs for SDK 58 document receiving shares on Android in `expo-sharing` (marked experimental). An official package matched to the SDK is lower risk than a third-party one.
+
+## 2026-12-13: Native builds use SDK CMake 3.31.6 (Windows path length)
+
+- **Decision:** install `cmake;3.31.6` with sdkmanager and point Gradle at it with `cmake.dir` in `app/android/local.properties` (generated folder, not in git; re-add the line after a clean prebuild).
+- **Options:** move the repo to a shorter path or a `subst` drive; upgrade React Native to 0.88.1 for prebuilt libraries; EAS Build in the cloud.
+- **Why:** the first debug build failed after 30 minutes in reanimated's native build: `ninja: error: mkdir(CMakeFiles/reanimated.dir/C_/Users/.../rnreanimated): No such file or directory`. The default CMake 3.22.1 ships ninja 1.10.2, which ignores Windows long paths; CMake 3.31.6 ships ninja 1.12.1, which supports them (LongPathsEnabled is already 1 on this machine). With it the build passed in 13 minutes. No repo move, no system change, no cloud account.
+
+## 2026-12-13: Today and Check a deal UI choices
+
+- **Decision:** two tabs (Today, Check a deal) with `expo-router/js-tabs`; a witness placeholder screen; the 30-day chart drawn with plain Views (rotated segments), no chart library; language follows the device (`Intl` locale, `es*` means Spanish) with an ES/EN toggle saved in AsyncStorage next to the chosen currency; the CoinGecko attribution stays in English ("Data by CoinGecko API") in both languages.
+- **Options:** `react-native-svg` or a chart library; `expo-localization`; drawing the fair band behind the history line.
+- **Why:** no new libraries for M1 (CLAUDE.md). The band was dropped from the chart after the first screenshot: it is several times wider than the 30-day anchor range (local exchanges trade about 8% above), so it flattened the line and implied the history was the band. The attribution wording matches CoinGecko's guide exactly.
