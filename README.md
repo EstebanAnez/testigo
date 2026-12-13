@@ -75,7 +75,7 @@ Verified on an Android 16 emulator (Pixel 8 profile) with live CoinGecko data th
 - Witness (Solana Pay request, watch the chain, catch fake tokens and short payments)
 - Receipt (both parties sign, hash anchored on devnet, .skr names, Seeker Genesis Token badge)
 - Judge mode (devnet demo payer that sends real test USDC or a labeled fake token)
-- Release APK and the "Judge in 60 seconds" path
+- Published release APK and the "Judge in 60 seconds" path (a signed release APK builds and runs locally, but it needs the hosted proxy for live data)
 
 ## License
 

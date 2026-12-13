@@ -170,3 +170,6 @@ Status 2026-12-13: payer created; scripts written and typechecked; the mint, tra
   - Phase D on the emulator: everything except the memo transaction (no SOL). Found and fixed a native crash: SeekerConnectButton (a Compose view) crashed with "Cannot locate windowRecomposer" on a pushed stack screen; it now mounts after layout (components/safe-seeker-connect-button.tsx).
   - Offline and stale states verified with the emulator's network off; all three verdicts verified (fair, expensive, too good) in both languages.
   - Release signing: keystore in %USERPROFILE%\.testigo-keys (WAITING 6 to back it up), applied by app/plugins/with-release-signing.js.
+  - Phase F: signed release APK built locally (`gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64`, 42 min cold, 3.5 min after a JS-only change), 81.4 MB, signed with the Testigo key. Dev build uninstalled, release installed: wallet connect and sign message work; live data waits for Vercel (honest error shown). APK not committed or published.
+  - Final report: docs/OVERNIGHT_REPORT.md.
+  - **Next session:** do WAITING 1 to 3 first if done (fund payer, run `scripts/send-sol.ts --to i7uUM5uehqFjVdjmmyWHnrcfQ1msbgzrz1fswB2dBYa --sol 0.2`, memo test, impostor mint, set DEFAULT_PROXY_URL if Vercel URL differs, rebuild release). Then Milestone 3 (witness) and a custom app icon.
