@@ -51,3 +51,6 @@ app/.claude/
 
 # Local editor settings
 .vscode/
+
+# Local contributor notes (kept on the maintainer machine only)
+CLAUDE.md

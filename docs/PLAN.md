@@ -34,18 +34,19 @@ Testigo ("witness") is the witness for person to person dollar deals in Latin Am
 
 ## Tools
 
-Use the Solana Mobile agent skills and the CoinGecko skills and MCP servers for every Solana Mobile and CoinGecko decision, instead of guessing APIs.
+Check the official Solana Mobile and CoinGecko documentation (skills packages and MCP servers) for every Solana Mobile and CoinGecko decision, instead of guessing APIs.
 
 ```powershell
 npx skills add solana-mobile/solana-mobile-skills -g -y
 npx skills add coingecko/skills -g -y
-claude mcp add --transport http coingecko https://mcp.pro-api.coingecko.com/mcp
-claude mcp add --transport http coingecko-docs https://docs.coingecko.com/mcp
+# CoinGecko MCP servers (add them to your editor's MCP client):
+#   https://mcp.pro-api.coingecko.com/mcp
+#   https://docs.coingecko.com/mcp
 ```
 
 ## Rules for the whole project
 
-- Commits: Esteban is the only contributor. No "Co-Authored-By", no "Generated with Claude Code", no session links in commits, PR descriptions or code comments.
+- Commits: Esteban is the only contributor. No co-author lines, no tool attribution lines, and no session links in commits, PR descriptions or code comments.
 - Small, frequent commits with clear messages.
 - Ask before deleting files or installing anything globally.
 - If a step takes more than about 20 minutes to unblock, say so and suggest the fastest workaround.
@@ -157,7 +158,7 @@ Status 2026-12-13: payer created; scripts written and typechecked; the mint, tra
   - Dev screen written (hidden: hold the home title for 3 s): Seeker Connect connect, SIWS, sign message with local ed25519 verification, airdrop with rate limit fallback, devnet memo transaction, explorer links, disconnect, CoinGecko panel. Not yet run on a device.
   - Proxy: Hono 5 + zod 4 + TypeScript 7 on Node 24, /health /rate /history /tickers, 60 s memory cache plus CDN Cache-Control, clean JSON errors, supported vs check cached daily. 32 tests pass. Local smoke test without a key OK.
   - Finding: BOB is not a CoinGecko vs currency (ARS is). USDT/ARS tickers are many pages deep, so the proxy pages per exchange with exchange_ids.
-  - Repo: git init, .gitignore, .gitattributes, pre-commit secret guard (tested against fake secrets), CLAUDE.md, README skeleton, CI workflow, public repo created and pushed.
+  - Repo: git init, .gitignore, .gitattributes, pre-commit secret guard (tested against fake secrets), local contributor notes, README skeleton, CI workflow, public repo created and pushed.
 - 2026-12-13, overnight session (autonomous; manual items in docs/WAITING_FOR_ESTEBAN.md):
   - Contributor rule: commit-msg hook rejects co-author and tool attribution lines; all commits by Esteban Anez with the GitHub noreply email.
   - Installed cmdline-tools (checksum verified), system image android-36 google_apis x86_64, build-tools 37.0.0, CMake 3.31.6. Created and booted testigo_pixel; Fake Wallet 2.3.0 installed.
