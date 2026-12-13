@@ -15,7 +15,8 @@ export type MarketProblem = { kind: 'offline' } | { kind: 'error'; code: string 
  */
 export function classifyError(error: unknown): MarketProblem {
   if (error instanceof ProxyError) {
-    if (error.status === 404) return { kind: 'empty' }
+    // Only the proxy's own JSON 404 means "no price"; any other 404 (wrong URL, no deployment) is an error.
+    if (error.status === 404 && error.code === 'not_found') return { kind: 'empty' }
     return { code: error.code, kind: 'error' }
   }
   return { kind: 'offline' }
