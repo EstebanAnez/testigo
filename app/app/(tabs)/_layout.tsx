@@ -35,6 +35,14 @@ export default function TabsLayout() {
           title: t('tab.check'),
         }}
       />
+      <Tabs.Screen
+        name="witness"
+        options={{
+          tabBarButtonTestID: 'tab-witness',
+          tabBarIcon: ({ color }) => <TabGlyph color={color} glyph="◎" />,
+          title: t('tab.witness'),
+        }}
+      />
     </Tabs>
   )
 }

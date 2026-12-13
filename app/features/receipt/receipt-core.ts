@@ -13,7 +13,8 @@ export interface DealRecord {
   /** Agreed price per token in `currency`, or null when the deal was not checked first. */
   rate: number | null
   currency: string | null
-  totals: { fiat: number | null; usd: number | null }
+  /** Fiat total (amount × rate) when a rate is known, and the token amount. */
+  totals: { fiat: number | null; tokens: string }
   txSignature: string
   /** ISO 8601, when the payment was confirmed. */
   timestamp: string

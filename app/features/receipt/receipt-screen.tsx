@@ -1,0 +1,213 @@
+import { getAddMemoInstruction } from '@solana-program/memo'
+import { address, getBase58Decoder, getBase58Encoder, type Signature } from '@solana/kit'
+import { useQuery } from '@tanstack/react-query'
+import { useLocalSearchParams, useRouter } from 'expo-router'
+import { useMemo, useState } from 'react'
+import { ScrollView, Share, StyleSheet, Text, View } from 'react-native'
+import { useSeekerWallet } from '@/components/seeker-wallet-provider'
+import { Banner, Card, Label, Muted, PrimaryButton, SecondaryButton } from '@/components/ui'
+import { colors, font, space } from '@/constants/theme'
+import { usePreferences } from '@/features/preferences/preferences-provider'
+import { getPayment } from '@/features/witness/payment-session'
+import { ExternalLink, JudgeBanner, Mono, shortAddress } from '@/features/witness/witness-ui'
+import { explorerTxUrl, waitForConfirmation } from '@/utils/devnet'
+import { formatError } from '@/utils/format-error'
+import { demoApi } from '@/utils/proxy-client'
+import { extractMessageSignature, verifyMessageSignature } from '@/utils/verify-signed-message'
+import { canonicalJson, receiptMemo, receiptMessage, receiptShareText, sha256Hex, type DealRecord } from './receipt-core'
+
+interface SignatureProof {
+  signer: string
+  signature: string
+  verified: boolean
+  label: string
+}
+
+export function ReceiptScreen() {
+  const { reference } = useLocalSearchParams<{ reference?: string }>()
+  const router = useRouter()
+  const { t, judgeMode } = usePreferences()
+  const wallet = useSeekerWallet()
+  const payment = getPayment(reference)
+  const [userProof, setUserProof] = useState<SignatureProof | null>(null)
+  const [counterparty, setCounterparty] = useState<SignatureProof | null>(null)
+  const [memo, setMemo] = useState<{ signature: string; confirmed: boolean } | null>(null)
+  const [busy, setBusy] = useState<'sign' | 'cosign' | 'anchor' | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const deal = useMemo<DealRecord | null>(() => {
+    if (!payment) return null
+    const rate = payment.deal.rate !== null && Number.isFinite(payment.deal.rate) ? payment.deal.rate : null
+    return {
+      amount: payment.amount,
+      currency: rate !== null ? payment.deal.fiat : null,
+      mint: payment.token.mint,
+      rate,
+      recipientWallet: payment.recipient,
+      senderWallet: payment.sender,
+      side: 'buy',
+      timestamp: payment.confirmedAt,
+      token: payment.token.symbol,
+      totals: { fiat: rate !== null ? Math.round(Number(payment.amount) * rate * 100) / 100 : null, tokens: payment.amount },
+      txSignature: payment.signature,
+    }
+  }, [payment])
+  const json = deal ? canonicalJson(deal) : null
+  const hash = useQuery({ enabled: Boolean(json), queryFn: () => sha256Hex(json!), queryKey: ['receipt-hash', json], staleTime: Infinity })
+
+  if (!payment || !deal || !json) {
+    return (
+      <ScrollView contentContainerStyle={styles.content} style={styles.screen}>
+        <Banner tone="warning">{t('receipt.missing')}</Banner>
+        <SecondaryButton label={t('witness.back')} onPress={() => router.back()} />
+      </ScrollView>
+    )
+  }
+  const hex = hash.data
+  const message = hex ? new TextEncoder().encode(receiptMessage(hex)) : null
+
+  async function run(step: 'sign' | 'cosign' | 'anchor', action: () => Promise<void>) {
+    setBusy(step)
+    setError(null)
+    try {
+      await action()
+    } catch (reason) {
+      if ((reason as { code?: string }).code !== 'cancelled') setError(formatError(reason))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const signAsUser = () =>
+    run('sign', async () => {
+      if (!message || !wallet.account) return
+      const signed = await wallet.signMessages(message)
+      const signature = extractMessageSignature(message, signed)
+      const verified = await verifyMessageSignature(wallet.account.address, message, signature)
+      setUserProof({ label: t('receipt.you'), signature: getBase58Decoder().decode(signature), signer: wallet.account.address, verified })
+    })
+
+  const cosign = () =>
+    run('cosign', async () => {
+      if (!message || !hex) return
+      const result = await demoApi.cosign(hex)
+      if (result.message !== receiptMessage(hex)) throw new Error('The counterparty signed a different message')
+      const verified = await verifyMessageSignature(address(result.signer), message, getBase58Encoder().encode(result.signature) as Uint8Array)
+      setCounterparty({ label: t('receipt.demoCounterparty'), signature: result.signature, signer: result.signer, verified })
+    })
+
+  const anchor = () =>
+    run('anchor', async () => {
+      if (!hex) return
+      const signature = await wallet.sendTransactions([getAddMemoInstruction({ memo: receiptMemo(hex) })])
+      setMemo({ confirmed: false, signature })
+      await waitForConfirmation(wallet.client, signature as Signature)
+      setMemo({ confirmed: true, signature })
+    })
+
+  const share = () =>
+    Share.share({
+      message: receiptShareText({
+        counterparty: counterparty ? { label: counterparty.label, signature: counterparty.signature, signer: counterparty.signer } : null,
+        deal,
+        explorerUrl: explorerTxUrl,
+        hash: hex ?? '',
+        memoSignature: memo?.confirmed ? memo.signature : null,
+        userSignature: userProof?.signature ?? '',
+      }),
+      title: t('receipt.title'),
+    })
+
+  return (
+    <ScrollView contentContainerStyle={styles.content} style={styles.screen}>
+      <JudgeBanner />
+      <Card testID="receipt-deal">
+        <Text style={styles.title}>{t('receipt.title')}</Text>
+        <Text style={styles.big}>
+          {deal.amount} {deal.token}
+        </Text>
+        {deal.rate !== null && deal.currency ? <Muted>{t('receipt.rate', { currency: deal.currency, rate: deal.rate })}</Muted> : null}
+        <Row label={t('receipt.recipient')} value={shortAddress(deal.recipientWallet)} />
+        <Row label={t('receipt.sender')} value={deal.senderWallet ? shortAddress(deal.senderWallet) : '—'} />
+        <ExternalLink label={t('receipt.payment')} url={explorerTxUrl(deal.txSignature)} />
+        <Label>SHA-256</Label>
+        <Mono testID="receipt-hash">{hex ?? '…'}</Mono>
+        <Muted>{t('receipt.hashHelp')}</Muted>
+      </Card>
+
+      <Card testID="receipt-signatures">
+        <Text style={styles.heading}>{t('receipt.signaturesTitle')}</Text>
+        <Proof missing={t('receipt.youMissing')} proof={userProof} />
+        {!userProof ? (
+          <PrimaryButton busy={busy === 'sign'} disabled={!message} label={t('receipt.sign')} onPress={() => void signAsUser()} testID="receipt-sign" />
+        ) : null}
+        {judgeMode ? (
+          <>
+            <Proof missing={t('receipt.counterpartyMissing')} proof={counterparty} />
+            {userProof && !counterparty ? (
+              <PrimaryButton busy={busy === 'cosign'} label={t('receipt.cosign')} onPress={() => void cosign()} testID="receipt-cosign" />
+            ) : null}
+          </>
+        ) : (
+          <Muted>{t('receipt.counterpartyOutside')}</Muted>
+        )}
+      </Card>
+
+      <Card testID="receipt-anchor">
+        <Text style={styles.heading}>{t('receipt.anchorTitle')}</Text>
+        <Text style={styles.body}>{t('receipt.anchorBody')}</Text>
+        {memo ? (
+          <>
+            <Text style={[styles.bodyStrong, { color: memo.confirmed ? colors.fair : colors.textMuted }]} testID="receipt-anchored">
+              {memo.confirmed ? t('receipt.anchored') : t('receipt.anchoring')}
+            </Text>
+            <ExternalLink label={t('receipt.memoLink')} testID="receipt-memo-link" url={explorerTxUrl(memo.signature)} />
+          </>
+        ) : (
+          <PrimaryButton busy={busy === 'anchor'} disabled={!userProof || !hex} label={t('receipt.anchor')} onPress={() => void anchor()} testID="receipt-anchor-button" />
+        )}
+      </Card>
+
+      {error ? <Banner tone="danger">{error}</Banner> : null}
+      <SecondaryButton disabled={!userProof} label={t('receipt.share')} onPress={() => void share()} testID="receipt-share" />
+    </ScrollView>
+  )
+}
+
+function Proof({ proof, missing }: { proof: SignatureProof | null; missing: string }) {
+  const { t } = usePreferences()
+  if (!proof) return <Muted>{missing}</Muted>
+  return (
+    <View style={styles.proof} testID="receipt-proof">
+      <Text style={[styles.bodyStrong, { color: proof.verified ? colors.fair : colors.danger }]}>
+        {proof.verified ? '✓ ' : '✗ '}
+        {proof.label} · {proof.verified ? t('receipt.verified') : t('receipt.notVerified')}
+      </Text>
+      <Muted>{shortAddress(proof.signer)}</Muted>
+      <Mono>{proof.signature}</Mono>
+    </View>
+  )
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.row}>
+      <Text style={styles.rowLabel}>{label}</Text>
+      <Text style={styles.rowValue}>{value}</Text>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  big: { ...font.hero, color: colors.text },
+  body: { ...font.body, color: colors.text },
+  bodyStrong: { ...font.bodyStrong, color: colors.text },
+  content: { gap: space.lg, padding: space.lg, paddingBottom: space.xxl },
+  heading: { ...font.heading, color: colors.text },
+  proof: { gap: 2 },
+  row: { flexDirection: 'row', justifyContent: 'space-between' },
+  rowLabel: { ...font.small, color: colors.textMuted },
+  rowValue: { ...font.bodyStrong, color: colors.text },
+  screen: { backgroundColor: colors.bg, flex: 1 },
+  title: { ...font.title, color: colors.text },
+})

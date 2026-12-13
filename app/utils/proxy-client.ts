@@ -77,8 +77,78 @@ export async function proxyGet<T>(path: string, params: Record<string, string | 
   return body as ProxyEnvelope<T>
 }
 
+async function proxyPost<T>(path: string, body: unknown) {
+  const response = await fetch(`${AppConfig.proxyUrl}${path}`, {
+    body: JSON.stringify(body),
+    headers: { accept: 'application/json', 'content-type': 'application/json' },
+    method: 'POST',
+  })
+  const parsed: unknown = await response.json().catch(() => null)
+  if (!response.ok) {
+    const error = (parsed as ProxyErrorBody | null)?.error
+    throw new ProxyError(response.status, error?.code ?? 'http_error', error?.message ?? `HTTP ${response.status}`)
+  }
+  return (parsed as { data: T }).data
+}
+
+export interface ExpectedTokenReport {
+  coinId: string
+  name: string
+  symbol: string
+  imageUrl: string | null
+  mainnetMint: string
+  priceUsd: number | null
+  marketCapUsd: number | null
+  volume24hUsd: number | null
+  marketCapRank: number | null
+  holders: number | null
+  verified: boolean
+}
+
+export interface OnchainTokenReport {
+  mint: string
+  tracked: true
+  name: string
+  symbol: string
+  coingeckoCoinId: string | null
+  verified: boolean
+  gtScore: number | null
+  holders: number | null
+  top10Percent: number | null
+  priceUsd: number | null
+  firstPoolCreatedAt: string | null
+}
+
+export interface TokenReportData {
+  expected: ExpectedTokenReport
+  received: OnchainTokenReport | { mint: string; tracked: false }
+  sample: (OnchainTokenReport & { label: string }) | null
+}
+
+export interface DemoInfo {
+  enabled: boolean
+  cluster: 'devnet'
+  payer: string | null
+  usdcMint: string
+  impostorMint: string | null
+  limits: { fundSol: number; maxTokens: number }
+}
+
+export type DemoPayKind = 'real' | 'fake' | 'short'
+
+export const demoApi = {
+  info: async () => (await proxyGet<DemoInfo>('/demo/info', {})).data,
+  fund: (wallet: string) => proxyPost<{ signature: string; lamports: number; wallet: string }>('/demo/fund', { wallet }),
+  pay: (body: { amount: string; kind: DemoPayKind; recipient: string; reference: string }) =>
+    proxyPost<{ signature: string; amount: string; decimals: number; kind: DemoPayKind; mint: string }>('/demo/pay', body),
+  cosign: (hash: string) =>
+    proxyPost<{ label: string; message: string; signature: string; signer: string }>('/demo/cosign', { hash }),
+}
+
 export const proxyApi = {
   rate: (vs: string) => proxyGet<RateData>('/rate', { vs }),
   history: (vs: string, days: number) => proxyGet<HistoryData>('/history', { vs, days }),
   tickers: (coin: string, vs: string) => proxyGet<TickersData>('/tickers', { coin, vs }),
+  tokenReport: (expected: 'tether' | 'usd-coin', received: string) =>
+    proxyGet<TokenReportData>('/token-report', { expected, received }),
 }

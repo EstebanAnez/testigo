@@ -27,33 +27,60 @@ export function PrimaryButton({
   onPress,
   testID,
   tone = 'primary',
+  disabled = false,
+  busy = false,
 }: {
   label: string
   onPress: () => void
   testID?: string
-  tone?: 'primary' | 'danger'
+  tone?: 'primary' | 'danger' | 'fair' | 'expensive'
+  disabled?: boolean
+  busy?: boolean
 }) {
-  const base = tone === 'danger' ? colors.danger : colors.primary
+  const base = { danger: colors.danger, expensive: colors.expensive, fair: colors.fair, primary: colors.primary }[tone]
+  const inactive = disabled || busy
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ busy, disabled: inactive }}
+      disabled={inactive}
       onPress={onPress}
-      style={({ pressed }) => [styles.primary, { backgroundColor: base, opacity: pressed ? 0.85 : 1 }]}
+      style={({ pressed }) => [
+        styles.primary,
+        { backgroundColor: disabled ? colors.neutral : base, opacity: pressed ? 0.85 : disabled ? 0.55 : 1 },
+      ]}
       testID={testID}
     >
+      {busy ? <ActivityIndicator color={colors.onPrimary} /> : null}
       <Text style={styles.primaryText}>{label}</Text>
     </Pressable>
   )
 }
 
-export function SecondaryButton({ label, onPress, testID }: { label: string; onPress: () => void; testID?: string }) {
+export function SecondaryButton({
+  label,
+  onPress,
+  testID,
+  disabled = false,
+  busy = false,
+}: {
+  label: string
+  onPress: () => void
+  testID?: string
+  disabled?: boolean
+  busy?: boolean
+}) {
+  const inactive = disabled || busy
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ busy, disabled: inactive }}
+      disabled={inactive}
       onPress={onPress}
-      style={({ pressed }) => [styles.secondary, pressed && { backgroundColor: colors.neutralSoft }]}
+      style={({ pressed }) => [styles.secondary, pressed && { backgroundColor: colors.neutralSoft }, inactive && { opacity: 0.55 }]}
       testID={testID}
     >
+      {busy ? <ActivityIndicator color={colors.primary} /> : null}
       <Text style={styles.secondaryText}>{label}</Text>
     </Pressable>
   )
@@ -126,7 +153,7 @@ export function StateView({
   )
 }
 
-export function Banner({ children, tone }: PropsWithChildren<{ tone: 'warning' | 'danger' | 'info' }>) {
+export function Banner({ children, tone, testID }: PropsWithChildren<{ tone: 'warning' | 'danger' | 'info'; testID?: string }>) {
   const palette =
     tone === 'danger'
       ? { bg: colors.dangerSoft, fg: colors.danger }
@@ -134,7 +161,7 @@ export function Banner({ children, tone }: PropsWithChildren<{ tone: 'warning' |
         ? { bg: colors.expensiveSoft, fg: colors.expensive }
         : { bg: colors.neutralSoft, fg: colors.neutral }
   return (
-    <View style={[styles.banner, { backgroundColor: palette.bg, borderColor: palette.fg }]}>
+    <View style={[styles.banner, { backgroundColor: palette.bg, borderColor: palette.fg }]} testID={testID}>
       <Text style={[styles.bannerText, { color: palette.fg }]}>{children}</Text>
     </View>
   )
@@ -156,21 +183,27 @@ const styles = StyleSheet.create({
   primary: {
     alignItems: 'center',
     borderRadius: radius.md,
+    flexDirection: 'row',
+    gap: space.sm,
     justifyContent: 'center',
+    paddingVertical: space.sm,
     minHeight: 56,
     paddingHorizontal: space.xl,
   },
-  primaryText: { ...font.bodyStrong, color: colors.onPrimary, fontSize: 18 },
+  primaryText: { ...font.bodyStrong, color: colors.onPrimary, flexShrink: 1, fontSize: 18, textAlign: 'center' },
   secondary: {
     alignItems: 'center',
     borderColor: colors.border,
     borderRadius: radius.md,
     borderWidth: 1.5,
+    flexDirection: 'row',
+    gap: space.sm,
     justifyContent: 'center',
     minHeight: TOUCH,
+    paddingVertical: space.xs,
     paddingHorizontal: space.lg,
   },
-  secondaryText: { ...font.bodyStrong, color: colors.text },
+  secondaryText: { ...font.bodyStrong, color: colors.text, flexShrink: 1, textAlign: 'center' },
   segment: {
     alignItems: 'center',
     borderRadius: radius.sm,

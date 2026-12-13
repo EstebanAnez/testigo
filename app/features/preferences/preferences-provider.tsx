@@ -3,6 +3,7 @@ import { createContext, PropsWithChildren, useCallback, useContext, useEffect, u
 import { DEFAULT_FIAT, isMarketFiat, type MarketFiat } from '@/features/market/currencies'
 import { localeFromTag, translate, type StringKey } from '@/features/i18n/strings'
 import type { AppLocale } from '@/utils/format'
+import { ACTIVE_CLUSTER } from '@/features/witness/cluster-config'
 
 const STORAGE_KEY = 'testigo.preferences.v1'
 
@@ -10,6 +11,8 @@ interface StoredPreferences {
   fiat?: MarketFiat
   /** null or missing means "follow the device language". */
   locale?: AppLocale | null
+  /** Judge mode (devnet only). Missing means on. */
+  judgeMode?: boolean
 }
 
 export interface Preferences {
@@ -19,6 +22,9 @@ export interface Preferences {
   /** True when the user picked a language instead of following the device. */
   localeIsManual: boolean
   setLocale: (locale: AppLocale | null) => void
+  /** Devnet demo helpers: auto-fund, simulated payers and a demo counterparty. Never on mainnet. */
+  judgeMode: boolean
+  setJudgeMode: (on: boolean) => void
   t: (key: StringKey, params?: Record<string, string | number>) => string
 }
 
@@ -45,6 +51,7 @@ export function PreferencesProvider({ children }: PropsWithChildren) {
         const value = parsed as Record<string, unknown>
         setStored({
           fiat: isMarketFiat(value.fiat) ? value.fiat : undefined,
+          judgeMode: typeof value.judgeMode === 'boolean' ? value.judgeMode : undefined,
           locale: value.locale === 'es' || value.locale === 'en' ? value.locale : null,
         })
       })
@@ -63,9 +70,11 @@ export function PreferencesProvider({ children }: PropsWithChildren) {
     const locale = stored.locale ?? device
     return {
       fiat: stored.fiat ?? DEFAULT_FIAT,
+      judgeMode: ACTIVE_CLUSTER.isTest && stored.judgeMode !== false,
       locale,
       localeIsManual: Boolean(stored.locale),
       setFiat: (fiat) => update({ fiat }),
+      setJudgeMode: (on) => update({ judgeMode: on }),
       setLocale: (next) => update({ locale: next }),
       t: (key, params) => translate(locale, key, params),
     }

@@ -15,12 +15,13 @@ const OTHER_MINT = 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB'
 const call = <T,>(value: T) => ({ send: vi.fn(async () => value) })
 
 function fakeRpc(options: { signatures?: { signature: string; confirmationStatus: string; err: null }[]; tx?: unknown; status?: string }) {
-  return {
+  const rpc = {
     getSignatureStatuses: vi.fn(() => call({ value: [options.status ? { confirmationStatus: options.status } : null] })),
     getSignaturesForAddress: vi.fn(() => call(options.signatures ?? [])),
-    getTransaction: vi.fn(() => call(options.tx ?? null)),
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  } as any
+    getTransaction: vi.fn((_signature: string) => call(options.tx ?? null)),
+  }
+  // The functions under test take the full kit Rpc type; the fake implements the calls they make.
+  return Object.assign(rpc as never, { spies: rpc }) as never as typeof rpc & Parameters<typeof checkReference>[0]
 }
 
 describe('checkReference', () => {
@@ -55,7 +56,7 @@ describe('checkReference', () => {
       tx: fixture,
     })
     await checkReference(rpc, { amount: 1000n, mint: DEVNET_USDC_MINT, recipient: RECIPIENT, reference: IN_KEYS })
-    expect(rpc.getTransaction.mock.calls[0][0]).toBe(SIGNATURE)
+    expect(rpc.getTransaction.mock.calls[0]![0]).toBe(SIGNATURE)
   })
 })
 

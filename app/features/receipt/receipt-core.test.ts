@@ -11,7 +11,7 @@ const deal: DealRecord = {
   side: 'buy',
   timestamp: '2026-12-13T21:00:00.000Z',
   token: 'USDC',
-  totals: { fiat: 16500, usd: 10 },
+  totals: { fiat: 16500, tokens: '10' },
   txSignature: 'sig',
 }
 

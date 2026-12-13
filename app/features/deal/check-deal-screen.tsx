@@ -8,7 +8,7 @@ import { CoinGeckoAttribution } from '@/components/coingecko-attribution'
 import { Banner, Card, Label, Muted, PrimaryButton, Segmented, SecondaryButton } from '@/components/ui'
 import { colors, font, radius, space, TOUCH } from '@/constants/theme'
 import { editableNumber, evaluateDeal, mergeFields, type DealOverrides, type DealStatus } from '@/features/deal/deal-view-model'
-import type { Judgement } from '@/features/deal/judge-offer'
+import { readerActionFor, type Judgement } from '@/features/deal/judge-offer'
 import { parseOffer, type OfferFiat, type OfferSide } from '@/features/deal/parse-offer'
 import { isMarketFiat, MARKET_FIATS } from '@/features/market/currencies'
 import type { FairBand } from '@/features/market/fair-band'
@@ -40,6 +40,18 @@ export function CheckDealScreen() {
   const coin = fields.asset === 'USDC' ? market.usdc : market.usdt
   const band = isMarketFiat(fields.fiat) ? coin.band : null
   const { status, judgement } = evaluateDeal(fields, band)
+  // Witness applies when the reader receives the dollars (the other side sells).
+  const witnessParams =
+    status === 'judged' && fields.amount !== null && fields.amount > 0 && readerActionFor(fields.side) === 'buy'
+      ? {
+          amount: String(Number(fields.amount.toFixed(6))),
+          asset: fields.asset === 'USDC' ? 'USDC' : 'USDT',
+          fiat: fields.fiat,
+          rate: fields.rate !== null ? String(fields.rate) : '',
+        }
+      : null
+  const openWitness = () =>
+    witnessParams && router.push({ params: witnessParams, pathname: '/witness' })
   const hasInput = text.trim().length > 0
 
   const changeText = (next: string) => {
@@ -162,13 +174,14 @@ export function CheckDealScreen() {
               <Card style={styles.scam} testID="scam-warning">
                 <Text style={[styles.heading, { color: colors.danger }]}>{t('check.scamTitle')}</Text>
                 <Text style={styles.body}>{t('check.scamBody')}</Text>
-                <PrimaryButton
-                  label={t('check.witness')}
-                  onPress={() => router.push('/witness')}
-                  testID="witness-cta"
-                  tone="danger"
-                />
+                {witnessParams ? (
+                  <PrimaryButton label={t('check.witness')} onPress={openWitness} testID="witness-cta" tone="danger" />
+                ) : (
+                  <Muted>{t('check.witnessSellSide')}</Muted>
+                )}
               </Card>
+            ) : status === 'judged' && witnessParams ? (
+              <SecondaryButton label={t('check.witnessPayment')} onPress={openWitness} testID="witness-cta" />
             ) : null}
           </>
         ) : null}
