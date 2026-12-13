@@ -57,3 +57,18 @@ Your user PATH is set correctly in Windows, but VS Code's terminals still start 
 ## 5. Optional: free disk space
 
 Free space is about 20 GB after the emulator and first build. The Android 37 **Play Store** system image is not used (the emulator uses Android 36 Google APIs). To remove it: Android Studio → **More Actions → SDK Manager** → **SDK Platforms** tab → tick **Show Package Details** (bottom right) → under **Android 17.0** untick **Google Play Intel x86_64 Atom System Image** → **Apply** → **OK**.
+
+## 6. Back up the release signing key (5 minutes, important before any dApp Store release)
+
+Tonight I created the release keystore for Testigo, outside the repo:
+
+- Keystore: `C:\Users\esteb\.testigo-keys\testigo-release.jks` (alias `testigo`)
+- Passwords: `C:\Users\esteb\.testigo-keys\keystore.properties` (random, never printed or committed)
+
+If this folder is lost, the dApp Store will not accept updates signed with a new key. To back it up:
+
+1. Press **Win + E**, paste `%USERPROFILE%\.testigo-keys` in the address bar, press Enter.
+2. Select both files, right-click → **Compress to → ZIP file**.
+3. Move the ZIP to a password manager attachment or an encrypted USB drive. Do not put it in the repo, email or a public cloud folder.
+
+The release build reads that file automatically (plugin `app/plugins/with-release-signing.js`). On a machine without it, release builds fall back to the debug key.
