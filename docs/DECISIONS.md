@@ -105,3 +105,32 @@ One entry per decision: what was decided, the options considered, and why. Newes
 - **Decision:** two tabs (Today, Check a deal) with `expo-router/js-tabs`; a witness placeholder screen; the 30-day chart drawn with plain Views (rotated segments), no chart library; language follows the device (`Intl` locale, `es*` means Spanish) with an ES/EN toggle saved in AsyncStorage next to the chosen currency; the CoinGecko attribution stays in English ("Data by CoinGecko API") in both languages.
 - **Options:** `react-native-svg` or a chart library; `expo-localization`; drawing the fair band behind the history line.
 - **Why:** no new libraries for M1 (project rules). The band was dropped from the chart after the first screenshot: it is several times wider than the 30-day anchor range (local exchanges trade about 8% above), so it flattened the line and implied the history was the band. The attribution wording matches CoinGecko's guide exactly.
+
+## 2026-12-13: Judge mode guards (proxy `/demo/*`)
+
+- **Decision:** `POST /demo/fund` (0.02 SOL, once per wallet, refused when the wallet already holds 0.01 SOL), `POST /demo/pay` (`real` = full USDC, `fake` = impostor, `short` = 80% USDC, with the Solana Pay reference on the transfer) and `POST /demo/cosign` (signs only `Testigo receipt v1\nsha256:<hex>`). Every action checks the RPC genesis hash is devnet (cached 10 min), validates a strict zod body, caps at 50 tokens / 0.02 SOL, refuses a reference that was already paid, and rate limits per IP and per recipient wallet. The payer's balances are checked before sending, so an empty payer answers `payer_empty` instead of a vague error.
+- **Options considered:** Vercel KV for rate limits; no limits at all; a signed nonce from the app.
+- **Why:** in-memory limits need no new service or account, and the amounts are worthless devnet tokens, so the real risk is draining the payer, which the per-wallet and per-IP caps bound. Limits reset on a cold start; acceptable for a hackathon demo, noted as a risk. The secret is read lazily, only ever turned into a signer, and a test checks it never appears in responses or logs.
+
+## 2026-12-13: Impostor report data
+
+- **Decision:** `GET /token-report?expected=tether|usd-coin&received=<mint>` returns CoinGecko's coin data for the expected token (`/coins/{id}`: name, price, market cap, volume, rank) plus its onchain info (`/onchain/networks/solana/tokens/{mint}/info`: holders, `gt_verified`), the received mint's onchain data or `tracked: false` on a 404, and the mainnet lookalike `HBiHPHC6…DJUb` as a labeled sample. The app adds what the received mint calls itself on chain (Token-2022 metadata via `getAccountInfo` jsonParsed).
+- **Options considered:** onchain search for lookalikes on every request; showing price only.
+- **Why:** devnet mints are never indexed by CoinGecko, so "not tracked" is honest and is the red flag; the sample proves the attack exists on mainnet today. The lookalike trades near $1, so the report deliberately says price alone proves nothing. Cached 10 minutes.
+
+## 2026-12-13: Witness on devnet and the QR code
+
+- **Decision:** on devnet, "real dollars" is Circle devnet USDC for both USDT and USDC requests, and the UI says so ("Devnet test: real = Circle devnet USDC"). Mainnet mints for USDT and USDC are listed in `cluster-config.ts` but not active. The QR is drawn with plain Views from `qr` 0.6.0, which the template already ships through `@wallet-ui/core` (now a direct dependency at the same version).
+- **Options considered:** `react-native-qrcode-svg` (needs `react-native-svg`, a native module and a rebuild); `@solana/pay`'s QR helper (browser canvas).
+- **Why:** devnet has no real USDT; claiming otherwise would mislead. Reusing a library already in the bundle adds no code and no native module. Requests expire after 15 minutes; polling backs off from 1.5 s to 8 s.
+
+## 2026-12-13: Receipt
+
+- **Decision:** the deal is serialized as canonical JSON (keys sorted at every level, no whitespace) with amount, currency, mint, rate, recipient and sender wallets, side, timestamp, token, totals and the payment signature, hashed with SHA-256. Both parties sign the same text `Testigo receipt v1\nsha256:<hex>` with `signMessage`; both signatures are verified on the phone. Only the hash goes into the devnet memo (`testigo-receipt-v1:<hex>`). In judge mode the counterparty is the demo payer through `/demo/cosign`, labeled "Demo counterparty". Sharing uses React Native's built-in `Share` with a text receipt.
+- **Options considered:** signing the raw JSON; an image receipt (needs a view-capture native module).
+- **Why:** a fixed prefix means the counterparty endpoint can never be tricked into signing anything but a receipt hash; a hash-only memo puts no amounts or addresses on chain beyond the payment itself. A text receipt needs no new library and is verifiable by anyone.
+
+## 2026-12-13: Release builds use the Vercel proxy only
+
+- **Decision:** `resolveProxyUrl` ignores a plain-http `EXPO_PUBLIC_PROXY_URL` in release builds (`__DEV__` false), so `http://10.0.2.2:8787` can only reach development builds.
+- **Why:** a release APK accidentally built with the local override would silently show "offline" to every judge.

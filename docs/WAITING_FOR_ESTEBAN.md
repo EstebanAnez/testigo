@@ -1,74 +1,85 @@
 # Waiting for Esteban
 
-Things only you can do, in the order to do them. Each has exact clicks. Tick them off as you go.
+Things only you can do, in order. Each has exact clicks. Checked on 2026-12-13 at the start of the Milestone 3 session.
 
-## 1. Get devnet SOL for the demo payer (unblocks every on-chain step)
+| Item | Status when checked |
+| --- | --- |
+| Devnet SOL for the payer | **Not received**: `3ZPcyyc13G3gUyRbJgFhiLEecAWR7Z9hgk64Thbn3bBy` has 0 SOL and has never had a transaction |
+| Devnet USDC for the payer | **Not received**: no USDC token account |
+| Proxy on Vercel | **Not deployed**: `testigo-proxy.vercel.app` answers `DEPLOYMENT_NOT_FOUND`, and your Vercel account has no `testigo-proxy` project (only `safesend` and `snippet`) |
+| VS Code restarted | Taken as done |
+| Signing key backed up | Taken as done (cannot be checked from here) |
 
-The public devnet RPC no longer gives SOL: it answers "The RPC faucet is closed on this cluster. Request test SOL at https://faucet.solana.com". Scripts cannot do this for you.
+## 1. Devnet SOL for the demo payer (unblocks everything on-chain)
 
-1. Open https://faucet.solana.com in your browser.
-2. Click **Sign in with GitHub** (top right) if offered; signed-in users get larger amounts.
-3. In **Wallet Address** paste the demo payer's public key:
-   `3ZPcyyc13G3gUyRbJgFhiLEecAWR7Z9hgk64Thbn3bBy`
-4. Network: **Devnet**. Amount: the largest offered (5 SOL if available).
-5. Click **Confirm Airdrop** and wait for the green success message. If it allows a second request, repeat once.
-6. Tell the next session "payer funded". The scripts then move a little SOL from the payer to the emulator's Fake Wallet account, create the impostor token and run the transfer spike.
+A likely cause: the faucet got a different address, or the request never finished. Copy the address below exactly.
 
-## 2. Get devnet USDC for the demo payer
+1. Open https://faucet.solana.com.
+2. Click **Sign in with GitHub** (top right) so the limit is higher.
+3. **Wallet Address**: `3ZPcyyc13G3gUyRbJgFhiLEecAWR7Z9hgk64Thbn3bBy`
+4. Network: **Devnet**. Amount: the largest offered.
+5. Click **Confirm Airdrop** and wait for the green message. Repeat once if it lets you.
+6. Check it worked: open https://explorer.solana.com/address/3ZPcyyc13G3gUyRbJgFhiLEecAWR7Z9hgk64Thbn3bBy?cluster=devnet and look for a SOL balance above 0.
 
-1. Open https://faucet.circle.com in your browser.
-2. Choose **USDC**, network **Solana Devnet**.
-3. Paste the same address: `3ZPcyyc13G3gUyRbJgFhiLEecAWR7Z9hgk64Thbn3bBy`
-4. Click **Send 20 USDC**. (Limit: one request per 2 hours; a second request later is welcome.)
+Each judge uses about 0.03 SOL (the 0.02 SOL top-up, token accounts and fees), so 5 SOL covers more than 100 judges.
 
-## 3. Deploy the proxy to Vercel (unblocks live data in the release APK)
+## 2. Devnet USDC for the demo payer
 
-The release APK cannot reach the local proxy (Android blocks plain `http://` in release builds), so judges need the Vercel URL.
+1. Open https://faucet.circle.com.
+2. Choose **USDC** and network **Solana Devnet**.
+3. Address: `3ZPcyyc13G3gUyRbJgFhiLEecAWR7Z9hgk64Thbn3bBy`
+4. Click **Send 20 USDC**. One request per 2 hours; a second one later helps (each honest-buyer demo spends the requested amount, 10 by default).
 
-1. In VS Code, open a terminal: menu **Terminal → New Terminal**.
+## 3. After 1 and 2: tell the next session "payer funded"
+
+The session then runs this (scripted, about 5 minutes):
+
+```powershell
+cd scripts
+npx tsx create-impostor-mint.ts      # writes the impostor mint into scripts/devnet.json
+```
+
+Then it puts the printed mint into `proxy/src/demo/config.ts` (`DEVNET_IMPOSTOR_MINT`), so "Simulate scammer" works.
+
+## 4. Deploy the proxy to Vercel (unblocks the release APK and judge mode)
+
+The release APK only talks to `https://testigo-proxy.vercel.app`. I tried to create the project with your existing Vercel login, but my permission settings blocked that step, so it is yours.
+
+1. In VS Code: **Terminal → New Terminal**.
 2. Run:
    ```powershell
    cd proxy
-   npx vercel login
+   npx vercel link --project testigo-proxy
    ```
-   Choose **Continue with GitHub** (or email), and finish the sign-in in the browser tab that opens. Come back to the terminal when it says "Success".
-3. Run:
-   ```powershell
-   npx vercel link
-   ```
-   Answer: **Set up "~\Documents\Testigo\proxy"?** → `y`. **Which scope?** → your personal account. **Link to existing project?** → `n`. **Project name?** → `testigo-proxy`. **In which directory is your code located?** → `./` (press Enter).
-4. Add the key as an environment variable without pasting it in chat:
+   If asked **Set up "~\Documents\Testigo\proxy"?** → `y`. **Which scope?** → your personal account. **Link to existing project?** → `n`. **Project name?** → `testigo-proxy`. **Code directory?** → `./`.
+3. Add the environment variables. Each command asks for the value: paste it and press Enter. Answer `y` if asked whether it is sensitive.
    ```powershell
    npx vercel env add COINGECKO_API_KEY production
+   npx vercel env add DEMO_PAYER_SECRET production
    ```
-   When it asks **What's the value of COINGECKO_API_KEY?**, paste your key and press Enter. If it asks whether it is sensitive, answer `y`.
-5. Deploy:
+   - `COINGECKO_API_KEY`: your CoinGecko key.
+   - `DEMO_PAYER_SECRET`: open `proxy\.env` in VS Code, copy the value after `DEMO_PAYER_SECRET=` (a devnet-only key, worthless anywhere else), paste it, then close the file without changing it.
+   - Once step 3 has created the impostor mint: `npx vercel env add DEMO_IMPOSTOR_MINT production` with the mint address from `scripts/devnet.json` (public, not secret). Skip this if the address is already in `proxy/src/demo/config.ts` before you deploy.
+4. Deploy:
    ```powershell
    npx vercel deploy --prod
    ```
-   Copy the **Production** URL it prints (for example `https://testigo-proxy.vercel.app`).
-6. Check it: open `<that URL>/health` in a browser. You should see `"keyConfigured":true`.
-7. If the URL is not exactly `https://testigo-proxy.vercel.app`, tell the next session the real URL (it goes into `app/constants/app-config.ts` as `DEFAULT_PROXY_URL`).
+5. Check: open `https://testigo-proxy.vercel.app/health`. You should see `"keyConfigured":true` and `"demoConfigured":true`.
+6. If the production URL is not exactly `https://testigo-proxy.vercel.app`, tell the next session the real URL (it goes into `app/utils/proxy-url.ts`).
 
-## 4. Fully quit VS Code once (cosmetic)
+## 5. Review and publish the GitHub release (after 1 to 4)
 
-Your user PATH is set correctly in Windows, but VS Code's terminals still start with the old PATH because a VS Code process kept running across the restart. Close every VS Code window, check the system tray (bottom right, near the clock) for a VS Code icon and quit it, then reopen. After that, `adb`, `emulator`, `sdkmanager` and `java` work in any new terminal without extra setup.
+The release APK has to be built against the live proxy, so the draft `v1.0.0` release comes after step 4. Then: GitHub → **Releases** → open the draft → read the notes → **Publish release**.
 
-## 5. Optional: free disk space
+## 6. Only if you want the Solana dApp Store listing (not needed for the hackathon)
 
-Free space is about 20 GB after the emulator and first build. The Android 37 **Play Store** system image is not used (the emulator uses Android 36 Google APIs). To remove it: Android Studio → **More Actions → SDK Manager** → **SDK Platforms** tab → tick **Show Package Details** (bottom right) → under **Android 17.0** untick **Google Play Intel x86_64 Atom System Image** → **Apply** → **OK**.
+Listing assets are ready in `docs/dapp-store/`. Publishing needs things only you can create:
 
-## 6. Back up the release signing key (5 minutes, important before any dApp Store release)
+1. A publisher keypair you generate yourself, so its seed phrase never passes through a session: `solana-keygen new --outfile $HOME\.config\solana\publisher.json` (needs the Solana CLI installed globally, which needs your OK).
+2. Register at https://publish.solanamobile.com with that wallet, fund it with about 0.2 mainnet SOL (real money), create the listing for package `com.estebananez.testigo` and mint the App NFT.
+3. Create an API key under **Dashboard → Settings → API keys**.
 
-Tonight I created the release keystore for Testigo, outside the repo:
+## Done earlier
 
-- Keystore: `C:\Users\esteb\.testigo-keys\testigo-release.jks` (alias `testigo`)
-- Passwords: `C:\Users\esteb\.testigo-keys\keystore.properties` (random, never printed or committed)
-
-If this folder is lost, the dApp Store will not accept updates signed with a new key. To back it up:
-
-1. Press **Win + E**, paste `%USERPROFILE%\.testigo-keys` in the address bar, press Enter.
-2. Select both files, right-click → **Compress to → ZIP file**.
-3. Move the ZIP to a password manager attachment or an encrypted USB drive. Do not put it in the repo, email or a public cloud folder.
-
-The release build reads that file automatically (plugin `app/plugins/with-release-signing.js`). On a machine without it, release builds fall back to the debug key.
+- VS Code fully restarted (PATH).
+- Release signing key backed up (`%USERPROFILE%\.testigo-keys`).
