@@ -14,6 +14,14 @@ import {
 import { registerDemoRoutes, type DemoDeps } from './demo/routes.js'
 import { summarize } from './stats.js'
 import { DEFAULT_FILTER, filterTickers, type UpstreamTicker } from './tickers.js'
+import {
+  EXPECTED_TOKENS,
+  loadExpectedToken,
+  loadOnchainToken,
+  LOOKALIKE_SAMPLE_MINT,
+  REPORT_TTL_MS,
+  type ExpectedTokenId,
+} from './token-report.js'
 
 export const SOURCE = 'CoinGecko API' as const
 
@@ -40,6 +48,10 @@ const historyQuery = z.object({
   vs: vsSchema,
 })
 const tickersQuery = z.object({ coin: coinSchema.default('tether'), vs: vsSchema })
+const tokenReportQuery = z.object({
+  expected: z.enum(Object.keys(EXPECTED_TOKENS) as [ExpectedTokenId, ...ExpectedTokenId[]]),
+  received: z.string().trim().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/, 'received must be a Solana address'),
+})
 
 interface SimplePriceEntry {
   [key: string]: number | null | undefined
@@ -84,7 +96,7 @@ export function createApp(deps: AppDeps) {
 
   const app = new Hono()
 
-  app.get('/', (c) => c.json({ name: 'testigo-proxy', endpoints: ['/health', '/rate', '/history', '/tickers', '/token', '/demo/info', '/demo/fund', '/demo/pay', '/demo/cosign'] }))
+  app.get('/', (c) => c.json({ name: 'testigo-proxy', endpoints: ['/health', '/rate', '/history', '/tickers', '/token-report', '/demo/info', '/demo/fund', '/demo/pay', '/demo/cosign'] }))
 
   app.get('/health', (c) => {
     c.header('Cache-Control', 'no-store')
@@ -178,6 +190,23 @@ export function createApp(deps: AppDeps) {
         target: vs,
       })
       return { coin, exchangesQueried: exchanges, vs, ...filtered }
+    })
+    return ok(c, result)
+  })
+
+  app.get('/token-report', async (c) => {
+    const { expected, received } = parse(tokenReportQuery, c)
+    const result = await cached(`token-report:${expected}:${received}`, REPORT_TTL_MS, async () => {
+      const [expectedToken, receivedToken, sample] = await Promise.all([
+        cached(`expected:${expected}`, REPORT_TTL_MS, () => loadExpectedToken(client(), expected)),
+        cached(`onchain:${received}`, REPORT_TTL_MS, () => loadOnchainToken(client(), received)),
+        cached(`onchain:${LOOKALIKE_SAMPLE_MINT}`, REPORT_TTL_MS, () => loadOnchainToken(client(), LOOKALIKE_SAMPLE_MINT)).catch(() => null),
+      ])
+      return {
+        expected: expectedToken.value,
+        received: receivedToken.value,
+        sample: sample && sample.value.tracked && received !== LOOKALIKE_SAMPLE_MINT ? { label: 'Sample: a real lookalike on Solana mainnet', ...sample.value } : null,
+      }
     })
     return ok(c, result)
   })
