@@ -8,20 +8,11 @@ import { Banner, Card, Label, Muted, PrimaryButton, SecondaryButton, Segmented }
 import { colors, font, radius, space, TOUCH } from '@/constants/theme'
 import { usePreferences } from '@/features/preferences/preferences-provider'
 import { formatError } from '@/utils/format-error'
+import { normalizeAmount } from './amount'
 import { ACTIVE_CLUSTER, type WitnessAsset } from './cluster-config'
 import { verifyTransactionSignature, type WatchResult } from './witness-chain'
 import { toBaseUnits } from './witness-core'
 import { ConnectWalletCard, DevnetNote, JudgeBanner, Mono, shortAddress, WitnessResultView } from './witness-ui'
-
-/** Judge mode pays at most this many test tokens (proxy cap). */
-export const JUDGE_MAX_TOKENS = 50
-
-/** Plain decimal with at most 6 decimals and more than 0, or null. */
-export function normalizeAmount(text: string | undefined): string | null {
-  const value = (text ?? '').trim().replace(',', '.')
-  if (!/^\d{1,9}(\.\d{1,6})?$/.test(value) || Number(value) <= 0) return null
-  return value.replace(/^0+(?=\d)/, '')
-}
 
 const SIGNATURE_PATTERN = /^[1-9A-HJ-NP-Za-km-z]{64,90}$/
 

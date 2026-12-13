@@ -13,7 +13,7 @@ import { savePayment } from './payment-session'
 import { useWitnessWatch } from './use-witness-watch'
 import { encodeTransferRequestUrl, formatBaseUnits, REQUEST_TTL_MS, toBaseUnits } from './witness-core'
 import { ConnectWalletCard, DevnetNote, JudgeBanner, Mono, shortAddress, WitnessResultView } from './witness-ui'
-import { JUDGE_MAX_TOKENS, normalizeAmount } from './witness-tab-screen'
+import { JUDGE_MAX_TOKENS, normalizeAmount } from './amount'
 
 /** A fresh Solana Pay reference: 32 random bytes, base58 (any 32 bytes are a valid account key). */
 function newReference() {
