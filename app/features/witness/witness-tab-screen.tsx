@@ -21,7 +21,7 @@ export function WitnessTabScreen() {
   const params = useLocalSearchParams<{ amount?: string; asset?: string }>()
   const { t } = usePreferences()
   const { account, client } = useSeekerWallet()
-  const [amountText, setAmountText] = useState(params.amount ?? '10')
+  const [amountText, setAmountText] = useState(params.amount ?? '5')
   const [asset, setAsset] = useState<WitnessAsset>(params.asset === 'USDC' ? 'USDC' : 'USDT')
   const [signatureText, setSignatureText] = useState('')
   const [verifying, setVerifying] = useState(false)

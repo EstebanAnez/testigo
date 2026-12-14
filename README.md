@@ -23,7 +23,7 @@ In Argentina and Bolivia people buy and sell USDT and USDC with strangers on Wha
 2. Open Testigo. **Today** shows the fair USDT range in ARS from live CoinGecko data.
 3. Open **Check a deal** and tap the example "Vendo 1000 usdt a 1.420, solo hoy". The verdict is *Too good to be true*.
 4. Open the **Witness** tab and connect the wallet. Judge mode, on by default on devnet, adds devnet SOL for fees on first connect.
-5. Enter 10 and tap **Show payment QR**. Below the QR, tap **Simulate honest buyer**. The verdict is *Real dollars ✓*.
+5. Enter 5 and tap **Show payment QR**. Below the QR, tap **Simulate honest buyer**. The verdict is *Real dollars ✓*.
 6. Go back, make a new request and tap **Simulate scammer (fake USDT)**. The verdict is *Fake token ⛔*, with the impostor report. Make one more request and tap **Simulate short payment**. The verdict is *Short amount ⚠️*, showing the expected and received amounts.
 7. After *Real dollars ✓*, tap **Create a signed receipt**. You sign the deal hash, the demo counterparty adds its signature, the hash is anchored on devnet, and you can share the receipt.
 

@@ -2,7 +2,9 @@
   "cluster": "devnet",
   "usdcMint": "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU",
   "notes": {
-    "usdcMint": "Circle devnet USDC, from developers.circle.com/stablecoins/usdc-contract-addresses (Solana Devnet)."
+    "usdcMint": "Circle devnet USDC, from developers.circle.com/stablecoins/usdc-contract-addresses (Solana Devnet).",
+    "impostorMint": "Worthless Testigo demo token (Token-2022 metadata \"Tether USD\"/USDT), devnet only."
   },
-  "payer": "3ZPcyyc13G3gUyRbJgFhiLEecAWR7Z9hgk64Thbn3bBy"
+  "payer": "3ZPcyyc13G3gUyRbJgFhiLEecAWR7Z9hgk64Thbn3bBy",
+  "impostorMint": "H3Jtr6FCnQCrMKqAKJTSK4YWTSLk757i2Co42LSEZyec"
 }
