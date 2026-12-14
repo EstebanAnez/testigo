@@ -192,3 +192,10 @@ Status 2026-12-13: payer created; scripts written and typechecked; the mint, tra
   - README: "Judge in 60 seconds" renamed "Judge it in a few minutes" with the measured times; verdicts, auto-fund, Receipt and hosted proxy moved to Built. 203 app tests, 64 proxy tests.
   - GitHub release v1.0.0 drafted (not published). Payer left with 9.95 SOL and 10.1 USDC.
   - **Next:** Esteban tops up USDC and publishes the release (WAITING 1 and 3). Optional: .skr names, Seeker Genesis Token badge, test on a real Seeker.
+- 2026-12-14, design pass (logo, app icon, splash and store banner excluded; release APK and store screenshots not redone):
+  - Judge amount lowered to 1 USDC (0.8 short, 1.8 per full run); README costs updated.
+  - Design tokens for light and dark in `app/constants/theme.ts` (no hex elsewhere), following the device theme; Inter and JetBrains Mono embedded with the expo-font plugin; lucide icons; status = color + shape + word; verdict blocks with a "Why?" row, 200 ms entrance (skipped under reduce motion) and haptics; rate card with the fair band as a bar and the offer marked; Witness deep screen with white QR tile, four-step live status, keep-awake, judge simulators in a sheet; address pattern with the expected/received comparison; Spanish copy rewritten in neutral forms.
+  - Checked on the debug build (emulator), ES and EN, light and dark: Today, Check a deal (fair, too good), Witness tab, QR screen, judge sheet, Real, Fake (with the address comparison) and Short verdicts, Receipt with both signatures and the memo anchored. 200% font scale: amounts grow and wrap, none shrink.
+  - Debug builds need `cmake.dir` (CMake 3.31.6) back in `app/android/local.properties` after a prebuild.
+  - 211 app tests. Payer left with 7.3 devnet USDC.
+  - **Next:** logo, app icon, splash and store banner from Esteban's SVGs, then rebuild the release APK and retake the store screenshots.
