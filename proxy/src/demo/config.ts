@@ -35,3 +35,9 @@ export const LIMITS = {
 export function receiptMessage(hashHex: string): string {
   return `Testigo receipt v1\nsha256:${hashHex}`
 }
+
+/** Below either balance the payer is reported low in /health and /demo/info, and the app says so. */
+export const LOW_PAYER_LAMPORTS = 60_000_000n // 0.06 SOL: three judge fundings plus fees
+export const LOW_PAYER_USDC = 3 // whole tokens: about one honest and one short payment
+/** How long a balance reading is reused, so many judges at once cost one RPC round. */
+export const PAYER_STATUS_TTL_MS = 30_000

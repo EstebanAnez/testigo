@@ -35,6 +35,17 @@ export interface AppDeps {
   demo?: DemoDeps
 }
 
+const HEALTH_PAYER_TIMEOUT_MS = 4_000
+
+/** Resolves with `promise`, or with null after `ms`; the timer is always cleared. */
+function within<T>(promise: Promise<T>, ms: number): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), ms)
+  })
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer))
+}
+
 const vsSchema = z
   .string()
   .trim()
@@ -98,11 +109,20 @@ export function createApp(deps: AppDeps) {
 
   app.get('/', (c) => c.json({ name: 'testigo-proxy', endpoints: ['/health', '/rate', '/history', '/tickers', '/token-report', '/demo/info', '/demo/fund', '/demo/pay', '/demo/cosign'] }))
 
-  app.get('/health', (c) => {
+  app.get('/health', async (c) => {
     c.header('Cache-Control', 'no-store')
+    // The payer reading is bounded so /health stays quick when the RPC is slow; null means "not read".
+    const payer = deps.demo?.chain
+      ? await within(demo.payerStatus(), HEALTH_PAYER_TIMEOUT_MS)
+      : null
     return c.json({
       cached: false,
-      data: { demoConfigured: Boolean(deps.demo?.chain), keyConfigured: Boolean(deps.getApiKey()), ok: true },
+      data: {
+        demoConfigured: Boolean(deps.demo?.chain),
+        keyConfigured: Boolean(deps.getApiKey()),
+        ok: true,
+        payer: payer ? { address: payer.payer, low: payer.low, sol: payer.sol, usdc: payer.usdc } : null,
+      },
       fetchedAt: now().toISOString(),
       source: SOURCE,
     })
@@ -211,7 +231,7 @@ export function createApp(deps: AppDeps) {
     return ok(c, result)
   })
 
-  registerDemoRoutes(app, deps.demo ?? {})
+  const demo = registerDemoRoutes(app, deps.demo ?? {})
 
   app.notFound((c) => {
     c.header('Cache-Control', 'no-store')

@@ -9,7 +9,10 @@ import {
   DEVNET_USDC_MINT,
   FUNDED_THRESHOLD_LAMPORTS,
   LIMITS,
+  LOW_PAYER_LAMPORTS,
+  LOW_PAYER_USDC,
   MAX_DEMO_TOKENS,
+  PAYER_STATUS_TTL_MS,
   receiptMessage,
   SHORT_DENOMINATOR,
   SHORT_NUMERATOR,
@@ -42,6 +45,14 @@ const cosignBody = z.object({ hash: z.string().regex(/^[0-9a-f]{64}$/, 'must be 
 
 const GENESIS_TTL_MS = 10 * 60 * 1000
 
+/** The payer's devnet balances; `null` fields mean the RPC could not be read just now. */
+export interface PayerStatus {
+  low: boolean | null
+  payer: string | null
+  sol: number | null
+  usdc: number | null
+}
+
 export function toBaseUnits(amount: string, decimals: number): bigint {
   const [whole, fraction = ''] = amount.split('.')
   if (fraction.length > decimals) throw new ApiError(400, 'invalid_body', `amount: at most ${decimals} decimals`)
@@ -60,6 +71,35 @@ export function registerDemoRoutes(app: Hono, deps: DemoDeps) {
   const impostorMint = deps.impostorMint || undefined
   const fundedWallets = new Set<string>()
   let devnetCheckedAt = -Infinity
+  let payerStatusCache: { at: number; value: Promise<PayerStatus> } | undefined
+
+  async function readPayerStatus(chain: DemoChain): Promise<PayerStatus> {
+    const payer = await chain.payerAddress().catch(() => null)
+    if (!payer) return { low: null, payer: null, sol: null, usdc: null }
+    const [lamports, usdcUnits, decimals] = await Promise.all([
+      chain.balanceLamports(payer).catch(() => null),
+      chain.tokenBalance(payer, usdcMint).catch(() => null),
+      chain.mintDecimals(usdcMint).catch(() => null),
+    ])
+    const sol = lamports === null ? null : Number(lamports) / 1e9
+    const usdc = usdcUnits === null || decimals === null ? null : Number(usdcUnits) / 10 ** decimals
+    const low =
+      lamports === null || usdc === null ? null : lamports < LOW_PAYER_LAMPORTS || usdc < LOW_PAYER_USDC
+    return { low, payer, sol, usdc }
+  }
+
+  /** Cached for PAYER_STATUS_TTL_MS and shared by concurrent callers; a failed reading is not kept. */
+  function payerStatus(): Promise<PayerStatus> {
+    if (!deps.chain) return Promise.resolve({ low: null, payer: null, sol: null, usdc: null })
+    if (payerStatusCache && now() - payerStatusCache.at < PAYER_STATUS_TTL_MS) return payerStatusCache.value
+    const value = readPayerStatus(deps.chain)
+    const entry = { at: now(), value }
+    payerStatusCache = entry
+    void value.then((status) => {
+      if ((status.sol === null || status.usdc === null) && payerStatusCache === entry) payerStatusCache = undefined
+    })
+    return value
+  }
 
   function chainOrThrow(): DemoChain {
     if (!deps.chain) throw new ApiError(503, 'demo_disabled', 'Judge mode is not configured on this proxy')
@@ -103,9 +143,11 @@ export function registerDemoRoutes(app: Hono, deps: DemoDeps) {
 
   app.get('/demo/info', async (c) => {
     noStore(c)
-    const payer = deps.chain ? await deps.chain.payerAddress().catch(() => null) : null
+    const status = await payerStatus()
+    const payer = status.payer
     return c.json({
       data: {
+        balance: { low: status.low, sol: status.sol, usdc: status.usdc },
         cluster: 'devnet',
         enabled: Boolean(payer),
         impostorMint: impostorMint ?? null,
@@ -176,4 +218,6 @@ export function registerDemoRoutes(app: Hono, deps: DemoDeps) {
       chainFailure(error)
     }
   })
+
+  return { payerStatus }
 }

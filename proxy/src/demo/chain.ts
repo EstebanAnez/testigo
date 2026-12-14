@@ -3,7 +3,6 @@ import {
   address,
   appendTransactionMessageInstructions,
   createKeyPairSignerFromBytes,
-  createSolanaRpc,
   createTransactionMessage,
   getBase58Decoder,
   getBase58Encoder,
@@ -26,12 +25,15 @@ import {
   getTransferCheckedInstruction,
   TOKEN_2022_PROGRAM_ADDRESS,
 } from '@solana-program/token-2022'
+import { createFallbackRpc } from './rpc-fallback.js'
 
 /** What the demo endpoints need from Solana. Tests swap in a fake; the real one is createDemoChain. */
 export interface DemoChain {
   payerAddress(): Promise<string>
   genesisHash(): Promise<string>
   balanceLamports(owner: string): Promise<bigint>
+  /** Base units of `mint` in `owner`'s associated token account; 0 when the account does not exist. */
+  tokenBalance(owner: string, mint: string): Promise<bigint>
   /** True when any transaction already references this key (a Solana Pay request is paid once). */
   referenceUsed(reference: string): Promise<boolean>
   sendSol(to: string, lamports: bigint): Promise<string>
@@ -51,8 +53,9 @@ const MIN_FEE_RESERVE = 5_000_000n
  * Real devnet implementation. The secret is read lazily through `getSecret` and only ever turned into
  * a signer: it is never logged, returned or put in an error message.
  */
-export function createDemoChain(options: { rpcUrl: string; getSecret: () => string | undefined }): DemoChain {
-  const rpc = createSolanaRpc(options.rpcUrl)
+export function createDemoChain(options: { rpcUrls: readonly string[]; getSecret: () => string | undefined }): DemoChain {
+  // The first URL serves every request; the next ones take over only when it rate limits or is down.
+  const rpc = createFallbackRpc(options.rpcUrls)
   let signer: Promise<KeyPairSigner> | undefined
 
   function payer(): Promise<KeyPairSigner> {
@@ -150,6 +153,15 @@ export function createDemoChain(options: { rpcUrl: string; getSecret: () => stri
         getCreateAssociatedTokenIdempotentInstruction({ ata: destination, mint: mintAddress, owner, payer: authority, tokenProgram: program }),
         withReference,
       ])
+    },
+    async tokenBalance(owner, mint) {
+      const mintAddress = address(mint)
+      const { program } = await tokenProgramOf(mintAddress)
+      const [account] = await findAssociatedTokenPda({ mint: mintAddress, owner: address(owner), tokenProgram: program })
+      const info = await rpc.getAccountInfo(account, { commitment: 'confirmed', encoding: 'base64' }).send()
+      if (!info.value) return 0n
+      const { value } = await rpc.getTokenAccountBalance(account, { commitment: 'confirmed' }).send()
+      return BigInt(value.amount)
     },
     async signMessage(message) {
       const { keyPair } = await payer()

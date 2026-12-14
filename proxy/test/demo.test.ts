@@ -27,6 +27,7 @@ function fakeChain(overrides: Partial<DemoChain> = {}) {
     sendSol: vi.fn(async () => 'sol-signature'),
     sendToken: vi.fn(async () => 'token-signature'),
     signMessage: vi.fn(async () => 'message-signature'),
+    tokenBalance: vi.fn(async () => 0n),
     ...overrides,
   }
   return chain
@@ -235,7 +236,7 @@ describe('the payer secret never leaks', () => {
     for (const method of ['log', 'error', 'warn', 'info'] as const) {
       vi.spyOn(console, method).mockImplementation((...args: unknown[]) => void logs.push(args.map(String).join(' ')))
     }
-    const chain = createDemoChain({ getSecret: () => secret, rpcUrl: 'http://127.0.0.1:9' })
+    const chain = createDemoChain({ getSecret: () => secret, rpcUrls: ['http://127.0.0.1:9'] })
     const app = makeApp({ ...chain, genesisHash: async () => DEVNET_GENESIS_HASH })
     const responses = [
       await post(app, '/demo/cosign', { hash: 'a'.repeat(64) }),
@@ -244,5 +245,46 @@ describe('the payer secret never leaks', () => {
     const bodies = await Promise.all(responses.map((response) => response.text()))
     expect(responses[0]!.status).toBe(502)
     for (const text of [...bodies, ...logs]) expect(text).not.toContain(secret)
+  })
+})
+
+describe('payer balance reporting', () => {
+  const funded = () =>
+    fakeChain({ balanceLamports: vi.fn(async () => 500_000_000n), tokenBalance: vi.fn(async () => 12_500_000n) })
+
+  it('reports SOL and USDC in /health and /demo/info, and is not low when funded', async () => {
+    const app = makeApp(funded())
+    const health = (await read(await app.request('/health'))).data
+    expect(health.payer).toEqual({ address: PAYER, low: false, sol: 0.5, usdc: 12.5 })
+    const info = (await read(await app.request('/demo/info'))).data
+    expect(info.balance).toEqual({ low: false, sol: 0.5, usdc: 12.5 })
+  })
+
+  it('flags low USDC or low SOL', async () => {
+    const lowUsdc = makeApp(fakeChain({ balanceLamports: vi.fn(async () => 500_000_000n), tokenBalance: vi.fn(async () => 2_000_000n) }))
+    expect((await read(await lowUsdc.request('/demo/info'))).data.balance.low).toBe(true)
+    const lowSol = makeApp(fakeChain({ balanceLamports: vi.fn(async () => 50_000_000n), tokenBalance: vi.fn(async () => 9_000_000n) }))
+    expect((await read(await lowSol.request('/demo/info'))).data.balance.low).toBe(true)
+  })
+
+  it('answers with nulls instead of failing when the RPC cannot be read', async () => {
+    const app = makeApp(fakeChain({ balanceLamports: vi.fn(async () => Promise.reject(new Error('429'))) }))
+    const health = await app.request('/health')
+    expect(health.status).toBe(200)
+    expect((await read(health)).data.payer).toMatchObject({ address: PAYER, low: null, sol: null })
+    const info = (await read(await app.request('/demo/info'))).data
+    expect(info.enabled).toBe(true)
+    expect(info.balance.low).toBeNull()
+  })
+
+  it('serves many judges at once with one balance reading', async () => {
+    const chain = funded()
+    const app = makeApp(chain)
+    const responses = await Promise.all(
+      Array.from({ length: 25 }, (_, i) => app.request(i % 2 ? '/health' : '/demo/info', { headers: { 'x-real-ip': `10.0.0.${i}` } })),
+    )
+    expect(responses.every((response) => response.status === 200)).toBe(true)
+    expect(chain.balanceLamports).toHaveBeenCalledTimes(1)
+    expect(chain.tokenBalance).toHaveBeenCalledTimes(1)
   })
 })

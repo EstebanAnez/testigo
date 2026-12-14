@@ -2,6 +2,7 @@ import type { Hono } from 'hono'
 import { createApp } from './create-app.js'
 import { createDemoChain } from './demo/chain.js'
 import { DEFAULT_DEVNET_RPC_URL, DEVNET_IMPOSTOR_MINT } from './demo/config.js'
+import { FALLBACK_DEVNET_RPC_URL } from './demo/rpc-fallback.js'
 
 const demoSecret = () => process.env.DEMO_PAYER_SECRET?.trim() || undefined
 
@@ -11,7 +12,10 @@ const app: Hono = createApp({
   demo: {
     // Judge mode is on only where DEMO_PAYER_SECRET is set; the secret is read lazily and never logged.
     chain: demoSecret()
-      ? createDemoChain({ getSecret: demoSecret, rpcUrl: process.env.SOLANA_RPC_URL?.trim() || DEFAULT_DEVNET_RPC_URL })
+      ? createDemoChain({
+          getSecret: demoSecret,
+          rpcUrls: [process.env.SOLANA_RPC_URL?.trim() || DEFAULT_DEVNET_RPC_URL, FALLBACK_DEVNET_RPC_URL],
+        })
       : undefined,
     impostorMint: process.env.DEMO_IMPOSTOR_MINT?.trim() || DEVNET_IMPOSTOR_MINT,
   },
