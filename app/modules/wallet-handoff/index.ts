@@ -40,3 +40,18 @@ export async function withWalletHandoff<T>(run: () => Promise<T>): Promise<T> {
     await stopWalletHandoff()
   }
 }
+
+/** Runs `run`; if it fails with an error `retryable` accepts, runs it once more. */
+export async function retryOnce<T>(run: () => Promise<T>, retryable: (error: unknown) => boolean): Promise<T> {
+  try {
+    return await run()
+  } catch (error) {
+    if (!retryable(error)) throw error
+    return run()
+  }
+}
+
+/** Seeker Connect's error code, if any. */
+export function walletErrorCode(error: unknown): string | undefined {
+  return (error as { code?: string } | null)?.code
+}

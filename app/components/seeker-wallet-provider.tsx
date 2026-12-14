@@ -21,7 +21,7 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Client, createDefaultClient, SolanaCluster } from '@wallet-ui/react-native-kit'
 import { createContext, PropsWithChildren, useContext, useMemo } from 'react'
-import { withWalletHandoff } from '@/modules/wallet-handoff'
+import { retryOnce, walletErrorCode, withWalletHandoff } from '@/modules/wallet-handoff'
 
 export interface SeekerWalletAccount {
   address: Address
@@ -90,7 +90,8 @@ export function SeekerWalletProvider({
       chain,
       client,
       async connect() {
-        const next = await withWalletHandoff(async () => (await seeker()).connect())
+        // A dropped session is safe to retry once: nothing was granted or signed yet.
+        const next = await retryOnce(() => withWalletHandoff(async () => (await seeker()).connect()), sessionClosed)
         await setAuthorization(next)
         return toAccount(next)!
       },
@@ -102,19 +103,25 @@ export function SeekerWalletProvider({
       identity,
       async sendTransactions(instructions) {
         const { address } = connected()
-        // 'confirmed' is the newest usable blockhash: it gives a slow approval in the wallet the most time
-        // before the transaction expires (about 150 blocks).
-        const { value: latestBlockhash } = await client.rpc.getLatestBlockhash({ commitment: 'confirmed' }).send()
-        const transaction = pipe(
-          createTransactionMessage({ version: 0 }),
-          (message) => setTransactionMessageFeePayer(address, message),
-          (message) => setTransactionMessageLifetimeUsingBlockhash(latestBlockhash, message),
-          (message) => appendTransactionMessageInstructions(instructions, message),
-          compileTransaction,
-        )
-        const payload = new Uint8Array(getTransactionEncoder().encode(transaction))
-        const [signature] = await withWalletHandoff(async () => (await seeker()).signAndSendTransactions([payload]))
-        return getBase58Decoder().decode(signature)
+        async function buildAndSend() {
+          // 'confirmed' is the newest usable blockhash: it gives a slow approval in the wallet the most time
+          // before the transaction expires (about 150 blocks).
+          const { value: latestBlockhash } = await client.rpc.getLatestBlockhash({ commitment: 'confirmed' }).send()
+          const transaction = pipe(
+            createTransactionMessage({ version: 0 }),
+            (message) => setTransactionMessageFeePayer(address, message),
+            (message) => setTransactionMessageLifetimeUsingBlockhash(latestBlockhash, message),
+            (message) => appendTransactionMessageInstructions(instructions, message),
+            compileTransaction,
+          )
+          const payload = new Uint8Array(getTransactionEncoder().encode(transaction))
+          const [signature] = await withWalletHandoff(async () => (await seeker()).signAndSendTransactions([payload]))
+          return getBase58Decoder().decode(signature)
+        }
+        // The wallet could not submit (usually an expired blockhash after a slow approval), so nothing landed:
+        // build a fresh transaction once. A dropped session is not retried here, because the first one may
+        // have landed; callers check the chain first.
+        return retryOnce(buildAndSend, (error) => walletErrorCode(error) === 'wallet-error')
       },
       async signIn(payload) {
         const client = await seeker()
@@ -124,7 +131,10 @@ export function SeekerWalletProvider({
       },
       async signMessages(message) {
         const { address } = connected()
-        const [signed] = await withWalletHandoff(async () => (await seeker()).signMessages([address], [message]))
+        const [signed] = await retryOnce(
+          () => withWalletHandoff(async () => (await seeker()).signMessages([address], [message])),
+          sessionClosed,
+        )
         return signed
       },
       async walletAvailability() {
@@ -134,6 +144,10 @@ export function SeekerWalletProvider({
   }, [authorization, chain, client, identity, queryClient, queryKey])
 
   return <SeekerWalletContext.Provider value={value}>{children}</SeekerWalletContext.Provider>
+}
+
+function sessionClosed(error: unknown) {
+  return walletErrorCode(error) === 'session-closed'
 }
 
 function toAccount(authorization: StoredAuthorization | null | undefined): SeekerWalletAccount | undefined {

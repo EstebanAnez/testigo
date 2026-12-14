@@ -159,13 +159,21 @@ export function ReceiptScreen() {
         // The wallet may have sent it before the session dropped: never send a second memo blindly.
         setError(t('receipt.anchorLooking'))
         const landed = await findMemoSignature(wallet.client, wallet.account.address, receiptMemo(hex))
-        if (!landed) {
-          setDropped('anchor')
-          setError(t('receipt.anchorDropped'))
-          return
+        if (landed) {
+          setError(null)
+          signature = landed
+        } else {
+          // Nothing reached the chain, so one automatic retry is safe; after that the button says Try again.
+          try {
+            setError(null)
+            signature = await wallet.sendTransactions([getAddMemoInstruction({ memo: receiptMemo(hex) })])
+          } catch (retryReason) {
+            if ((retryReason as { code?: string }).code === 'cancelled') return
+            setDropped('anchor')
+            setError(t(isWalletSessionClosed(retryReason) ? 'receipt.anchorDropped' : 'receipt.anchorExpired'))
+            return
+          }
         }
-        setError(null)
-        signature = landed
       }
       setMemo({ confirmed: false, signature })
       await confirmMemo(signature)
