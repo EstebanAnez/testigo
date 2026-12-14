@@ -224,6 +224,7 @@ const en = {
   'judge.errorNetwork': 'Could not reach the Testigo server. Check the connection.',
   'judge.errorGeneric': 'The demo request did not go through. Try again.',
   'judge.errorAlreadyFunded': 'This wallet already got its devnet SOL once.',
+  'judge.payerLow': 'The demo wallet is running low on devnet funds, so a simulated payment may fail. The scammer case and the rest of Testigo still work.',
 
   'receipt.title': 'Receipt',
   'receipt.missing': 'This receipt is no longer in memory. Witness the payment again to create one.',
@@ -492,6 +493,7 @@ const es: Strings = {
   'judge.errorNetwork': 'No se pudo conectar con el servidor de Testigo. Revisa la conexión.',
   'judge.errorGeneric': 'El pedido de demo no salió. Vuelve a intentarlo.',
   'judge.errorAlreadyFunded': 'Esta billetera ya recibió su SOL de devnet una vez.',
+  'judge.payerLow': 'A la billetera de demo le quedan pocos fondos de devnet, así que un pago simulado puede fallar. El caso de la estafa y el resto de Testigo siguen funcionando.',
 
   'receipt.title': 'Recibo',
   'receipt.missing': 'Este recibo ya no está en memoria. Atestigua el pago otra vez para crear uno.',

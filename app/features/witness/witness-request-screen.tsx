@@ -1,4 +1,5 @@
 import { getBase58Decoder } from '@solana/kit'
+import { useQuery } from '@tanstack/react-query'
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router'
 import { useKeepAwake } from 'expo-keep-awake'
 import { StatusBar } from 'expo-status-bar'
@@ -305,6 +306,9 @@ function JudgeSheet({
   const [sent, setSent] = useState<DemoPayKind | null>(null)
   const [error, setError] = useState<string | null>(null)
   const overCap = Number(amount) > JUDGE_MAX_TOKENS
+  // Read when the sheet opens; the proxy caches the payer's balances for 30 s.
+  const info = useQuery({ enabled: open, queryFn: demoApi.info, queryKey: ['demo-info'], staleTime: 30_000 })
+  const payerLow = info.data?.balance?.low === true
 
   async function pay(kind: DemoPayKind) {
     setBusy(kind)
@@ -340,6 +344,11 @@ function JudgeSheet({
       >
         <Body>{t('judge.panelBody')}</Body>
         {overCap ? <Banner tone="warning">{t('judge.overCap', { max: JUDGE_MAX_TOKENS })}</Banner> : null}
+        {payerLow ? (
+          <Banner testID="judge-payer-low" tone="warning">
+            {t('judge.payerLow')}
+          </Banner>
+        ) : null}
         <PrimaryButton
           busy={busy === 'real'}
           disabled={disabled}

@@ -19,9 +19,10 @@ import {
   setTransactionMessageLifetimeUsingBlockhash,
 } from '@solana/kit'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Client, createDefaultClient, SolanaCluster } from '@wallet-ui/react-native-kit'
+import { Client, SolanaCluster } from '@wallet-ui/react-native-kit'
 import { createContext, PropsWithChildren, useContext, useMemo } from 'react'
 import { retryOnce, walletErrorCode, withWalletHandoff } from '@/modules/wallet-handoff'
+import { createFallbackClient } from '@/utils/rpc-fallback'
 
 export interface SeekerWalletAccount {
   address: Address
@@ -65,7 +66,7 @@ export function SeekerWalletProvider({
       return restored?.chain === chain ? restored : null
     },
   })
-  const client = useMemo(() => createDefaultClient(cluster), [cluster])
+  const client = useMemo(() => createFallbackClient(cluster), [cluster])
 
   const value = useMemo<SeekerWalletContextValue>(() => {
     const account = toAccount(authorization)

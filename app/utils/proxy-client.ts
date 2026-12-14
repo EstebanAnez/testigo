@@ -140,6 +140,8 @@ export interface DemoInfo {
   usdcMint: string
   impostorMint: string | null
   limits: { fundSol: number; maxTokens: number }
+  /** The demo payer's devnet balances; null fields mean the proxy could not read them just now. */
+  balance?: { low: boolean | null; sol: number | null; usdc: number | null }
 }
 
 export type DemoPayKind = 'real' | 'fake' | 'short'
