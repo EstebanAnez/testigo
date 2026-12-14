@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
-import { explorerTxUrl, isAirdropRateLimited } from './devnet'
+import type { Signature } from '@solana/kit'
+import { describe, expect, it, vi } from 'vitest'
+import { explorerTxUrl, isAirdropRateLimited, waitForConfirmation } from './devnet'
 
 describe('isAirdropRateLimited', () => {
   it('detects HTTP 429 errors', () => {
@@ -33,5 +34,28 @@ describe('isAirdropRateLimited', () => {
 describe('explorerTxUrl', () => {
   it('points at devnet', () => {
     expect(explorerTxUrl('abc')).toBe('https://explorer.solana.com/tx/abc?cluster=devnet')
+  })
+})
+
+describe('waitForConfirmation', () => {
+  it('keeps polling after a transient network error', async () => {
+    vi.useFakeTimers()
+    let calls = 0
+    const client = {
+      rpc: {
+        getSignatureStatuses: () => ({
+          send: async () => {
+            calls += 1
+            if (calls === 1) throw new Error('fetch failed: UnknownHostException')
+            return { value: [{ confirmationStatus: 'confirmed', err: null }] }
+          },
+        }),
+      },
+    } as unknown as Parameters<typeof waitForConfirmation>[0]
+    const result = waitForConfirmation(client, 'sig' as Signature)
+    await vi.advanceTimersByTimeAsync(2_000)
+    await expect(result).resolves.toBe('confirmed')
+    expect(calls).toBe(2)
+    vi.useRealTimers()
   })
 })

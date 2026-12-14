@@ -37,14 +37,18 @@ export function shortAddress(value: string) {
   return value.length > 12 ? `${value.slice(0, 4)}…${value.slice(-4)}` : value
 }
 
-function compactUsd(value: number | null, locale: AppLocale) {
+// Hermes ignores Intl's compact notation, so billions and millions are abbreviated by hand.
+export function compactUsd(value: number | null, locale: AppLocale) {
   if (value === null) return '—'
-  return new Intl.NumberFormat(locale === 'es' ? 'es-AR' : 'en-US', {
-    currency: 'USD',
-    maximumFractionDigits: value < 10 ? 4 : 1,
-    notation: value >= 1e6 ? 'compact' : 'standard',
-    style: 'currency',
-  }).format(value)
+  const tag = locale === 'es' ? 'es-AR' : 'en-US'
+  const units: [number, string][] = locale === 'es' ? [[1e9, ' mil M'], [1e6, ' M']] : [[1e9, 'B'], [1e6, 'M']]
+  for (const [size, suffix] of units) {
+    if (value >= size) {
+      const scaled = new Intl.NumberFormat(tag, { maximumFractionDigits: 1 }).format(value / size)
+      return `${locale === 'es' ? 'US$ ' : '$'}${scaled}${suffix}`
+    }
+  }
+  return new Intl.NumberFormat(tag, { currency: 'USD', maximumFractionDigits: value < 10 ? 4 : 2, style: 'currency' }).format(value)
 }
 
 function count(value: number | null, locale: AppLocale) {

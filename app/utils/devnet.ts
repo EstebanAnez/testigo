@@ -61,8 +61,15 @@ export async function requestDevnetAirdrop(client: Client, address: Address, sol
 export async function waitForConfirmation(client: Client, signature: Signature, timeoutMs = 45_000) {
   const deadline = Date.now() + timeoutMs
   while (Date.now() < deadline) {
-    const { value } = await client.rpc.getSignatureStatuses([signature]).send()
-    const status = value[0]
+    let status
+    try {
+      const { value } = await client.rpc.getSignatureStatuses([signature]).send()
+      status = value[0]
+    } catch {
+      // A dropped connection or DNS hiccup on one poll is not a verdict; try again until the deadline.
+      await new Promise((resolve) => setTimeout(resolve, 1_500))
+      continue
+    }
     if (status?.err) {
       throw new Error(`Transaction failed: ${JSON.stringify(status.err)}`)
     }

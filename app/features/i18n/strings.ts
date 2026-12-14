@@ -219,6 +219,9 @@ const en = {
   'receipt.anchor': 'Anchor the hash (devnet memo)',
   'receipt.anchoring': 'Sent; waiting for confirmation…',
   'receipt.anchored': 'Anchored ✓',
+  'receipt.anchorUnconfirmed': 'The memo was sent, but Testigo could not confirm it yet. Open the memo link or check again.',
+  'receipt.recheck': 'Check again',
+  'receipt.errorNetwork': 'Could not reach Solana. Check the connection and try again.',
   'receipt.memoLink': 'Open the memo transaction',
   'receipt.share': 'Share receipt',
 
@@ -448,6 +451,9 @@ const es: Strings = {
   'receipt.anchor': 'Anclar el hash (memo en devnet)',
   'receipt.anchoring': 'Enviado; esperando confirmación…',
   'receipt.anchored': 'Anclado ✓',
+  'receipt.anchorUnconfirmed': 'El memo se envió, pero Testigo todavía no pudo confirmarlo. Abrí el link del memo o volvé a revisar.',
+  'receipt.recheck': 'Revisar de nuevo',
+  'receipt.errorNetwork': 'No se pudo conectar con Solana. Revisá la conexión y probá de nuevo.',
   'receipt.memoLink': 'Abrir la transacción memo',
   'receipt.share': 'Compartir recibo',
 

@@ -72,7 +72,9 @@ export function ReceiptScreen() {
     try {
       await action()
     } catch (reason) {
-      if ((reason as { code?: string }).code !== 'cancelled') setError(formatError(reason))
+      if ((reason as { code?: string }).code === 'cancelled') return
+      const text = formatError(reason)
+      setError(/fetch failed|network|UnknownHost|timed out/i.test(text) ? t('receipt.errorNetwork') : text)
     } finally {
       setBusy(null)
     }
@@ -101,8 +103,22 @@ export function ReceiptScreen() {
       if (!hex) return
       const signature = await wallet.sendTransactions([getAddMemoInstruction({ memo: receiptMemo(hex) })])
       setMemo({ confirmed: false, signature })
+      await confirmMemo(signature)
+    })
+
+  async function confirmMemo(signature: string) {
+    try {
       await waitForConfirmation(wallet.client, signature as Signature)
       setMemo({ confirmed: true, signature })
+    } catch {
+      // The memo was sent; only the confirmation check failed. Keep the link and offer a recheck.
+      setError(t('receipt.anchorUnconfirmed'))
+    }
+  }
+
+  const recheckMemo = () =>
+    run('anchor', async () => {
+      if (memo) await confirmMemo(memo.signature)
     })
 
   const share = () =>
@@ -162,6 +178,9 @@ export function ReceiptScreen() {
               {memo.confirmed ? t('receipt.anchored') : t('receipt.anchoring')}
             </Text>
             <ExternalLink label={t('receipt.memoLink')} testID="receipt-memo-link" url={explorerTxUrl(memo.signature)} />
+            {!memo.confirmed && busy !== 'anchor' ? (
+              <SecondaryButton label={t('receipt.recheck')} onPress={() => void recheckMemo()} testID="receipt-recheck" />
+            ) : null}
           </>
         ) : (
           <PrimaryButton busy={busy === 'anchor'} disabled={!userProof || !hex} label={t('receipt.anchor')} onPress={() => void anchor()} testID="receipt-anchor-button" />
