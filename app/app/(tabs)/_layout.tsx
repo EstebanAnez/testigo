@@ -1,29 +1,27 @@
 import { Tabs } from 'expo-router/js-tabs'
-import { Text, type ColorValue } from 'react-native'
-import { colors } from '@/constants/theme'
+import { Banknote, MessageSquareText, QrCode } from 'lucide-react-native'
+import { fonts, useTheme } from '@/constants/theme'
 import { usePreferences } from '@/features/preferences/preferences-provider'
-
-function TabGlyph({ glyph, color }: { glyph: string; color: ColorValue }) {
-  return <Text style={{ color, fontSize: 20, fontWeight: '800' }}>{glyph}</Text>
-}
 
 export default function TabsLayout() {
   const { t } = usePreferences()
+  const { c } = useTheme()
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textMuted,
-        tabBarLabelStyle: { fontSize: 14, fontWeight: '700' },
-        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border, minHeight: 64 },
+        sceneStyle: { backgroundColor: c.paper },
+        tabBarActiveTintColor: c.brand,
+        tabBarInactiveTintColor: c.inkMuted,
+        tabBarLabelStyle: { fontFamily: fonts.semibold, fontSize: 13 },
+        tabBarStyle: { backgroundColor: c.card, borderTopColor: c.hairline, minHeight: 64 },
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
           tabBarButtonTestID: 'tab-today',
-          tabBarIcon: ({ color }) => <TabGlyph color={color} glyph="$" />,
+          tabBarIcon: ({ color }) => <Banknote color={color} size={24} strokeWidth={2} />,
           title: t('tab.today'),
         }}
       />
@@ -31,7 +29,7 @@ export default function TabsLayout() {
         name="check"
         options={{
           tabBarButtonTestID: 'tab-check',
-          tabBarIcon: ({ color }) => <TabGlyph color={color} glyph="✓" />,
+          tabBarIcon: ({ color }) => <MessageSquareText color={color} size={24} strokeWidth={2} />,
           title: t('tab.check'),
         }}
       />
@@ -39,7 +37,7 @@ export default function TabsLayout() {
         name="witness"
         options={{
           tabBarButtonTestID: 'tab-witness',
-          tabBarIcon: ({ color }) => <TabGlyph color={color} glyph="◎" />,
+          tabBarIcon: ({ color }) => <QrCode color={color} size={24} strokeWidth={2} />,
           title: t('tab.witness'),
         }}
       />

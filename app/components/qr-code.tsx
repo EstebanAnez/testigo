@@ -1,6 +1,7 @@
 import encodeQr from 'qr'
 import { useMemo } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { View } from 'react-native'
+import { useTheme } from '@/constants/theme'
 
 /**
  * QR code drawn with plain Views (one View per run of same-colored modules), so no native SVG module
@@ -20,18 +21,19 @@ export function QrCode({ value, size, testID }: { value: string; size: number; t
       return runs
     })
   }, [value])
+  const { c } = useTheme()
   const cell = Math.max(1, Math.floor(size / rows.length))
   return (
     <View
       accessibilityLabel="Solana Pay QR code"
       accessible
-      style={[styles.box, { height: cell * rows.length, width: cell * rows.length }]}
+      style={{ backgroundColor: c.qrTile, height: cell * rows.length, width: cell * rows.length }}
       testID={testID}
     >
       {rows.map((runs, rowIndex) => (
-        <View key={rowIndex} style={[styles.row, { height: cell }]}>
+        <View key={rowIndex} style={{ flexDirection: 'row', height: cell }}>
           {runs.map((run, runIndex) => (
-            <View key={runIndex} style={{ backgroundColor: run.dark ? '#000000' : '#ffffff', width: cell * run.length }} />
+            <View key={runIndex} style={{ backgroundColor: run.dark ? c.qrModule : c.qrTile, width: cell * run.length }} />
           ))}
         </View>
       ))}
@@ -39,7 +41,3 @@ export function QrCode({ value, size, testID }: { value: string; size: number; t
   )
 }
 
-const styles = StyleSheet.create({
-  box: { backgroundColor: '#ffffff' },
-  row: { flexDirection: 'row' },
-})

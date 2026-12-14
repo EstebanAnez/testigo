@@ -8,6 +8,7 @@ import { useState } from 'react'
 import { Linking, Pressable, Text, View } from 'react-native'
 import { AppActionButton } from '@/components/app-action-button'
 import { useSeekerWallet } from '@/components/seeker-wallet-provider'
+import { palettes } from '@/constants/theme'
 import { AppConfig } from '@/constants/app-config'
 import { appStyles } from '@/constants/app-styles'
 import { lamportsToSol } from '@/utils/lamports-to-sol'
@@ -209,7 +210,7 @@ function CopyableValue({ value }: { value: string }) {
 
 function Link({ label, url }: { label: string; url: string }) {
   return (
-    <Text accessibilityRole="link" onPress={() => void Linking.openURL(url)} style={{ color: '#1a5fb4' }}>
+    <Text accessibilityRole="link" onPress={() => void Linking.openURL(url)} style={{ color: palettes.light.brand }}>
       {label}
     </Text>
   )

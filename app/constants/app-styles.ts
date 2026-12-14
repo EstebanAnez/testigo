@@ -1,9 +1,13 @@
 import { StyleSheet } from 'react-native'
+import { palettes } from '@/constants/theme'
+
+// Styles for the debug-only developer screen, which stays on the light palette.
+const c = palettes.light
 
 export const appStyles = StyleSheet.create({
   card: {
-    backgroundColor: '#ffffff',
-    borderColor: '#d1d1d1',
+    backgroundColor: c.card,
+    borderColor: c.hairline,
     borderRadius: 2,
     borderWidth: 1,
     elevation: 1,
@@ -18,10 +22,10 @@ export const appStyles = StyleSheet.create({
     gap: 8,
   },
   textDanger: {
-    color: '#b3261e',
+    color: c.danger,
   },
   textSuccess: {
-    color: '#1b6b30',
+    color: c.verified,
   },
   title: {
     fontSize: 20,

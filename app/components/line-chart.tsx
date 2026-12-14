@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { LayoutChangeEvent, StyleSheet, View } from 'react-native'
-import { colors } from '@/constants/theme'
+import { LayoutChangeEvent, View } from 'react-native'
+import { makeStyles } from '@/constants/theme'
 
 export interface ChartSegment {
   left: number
@@ -49,6 +49,7 @@ export function LineChart({
   band?: { low: number; high: number } | null
   accessibilityLabel: string
 }) {
+  const styles = useStyles()
   const [width, setWidth] = useState(0)
   const onLayout = (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width)
 
@@ -94,8 +95,8 @@ export function LineChart({
   )
 }
 
-const styles = StyleSheet.create({
-  band: { backgroundColor: colors.chartBand, left: 0, position: 'absolute' },
+const useStyles = makeStyles((c) => ({
+  band: { backgroundColor: c.brandTint, left: 0, position: 'absolute' },
   box: { overflow: 'hidden', width: '100%' },
-  segment: { backgroundColor: colors.chartLine, borderRadius: STROKE, height: STROKE, position: 'absolute' },
-})
+  segment: { backgroundColor: c.brand, borderRadius: STROKE, height: STROKE, position: 'absolute' },
+}))

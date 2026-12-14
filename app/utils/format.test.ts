@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatPercent, formatRate, formatSignedPercent, formatTotal, formatUsd, secondsSince } from './format'
+import { formatDecimalString, formatPercent, formatRate, formatSignedPercent, formatTotal, formatUsd, secondsSince } from './format'
 import { localeFromTag, STRINGS, translate } from '@/features/i18n/strings'
 import { chartSegments } from '@/components/line-chart'
 
@@ -83,5 +83,16 @@ describe('chartSegments', () => {
   it('draws nothing for a single point or zero size', () => {
     expect(chartSegments([1], 200, 100, 0, 2)).toEqual([])
     expect(chartSegments([1, 2], 0, 100, 0, 2)).toEqual([])
+  })
+})
+
+describe('formatDecimalString', () => {
+  it('uses the locale separators without float rounding', () => {
+    expect(formatDecimalString('0.8', 'es')).toBe('0,8')
+    expect(formatDecimalString('0.8', 'en')).toBe('0.8')
+    expect(formatDecimalString('1540.5', 'es')).toBe('1.540,5')
+    expect(formatDecimalString('1540.5', 'en')).toBe('1,540.5')
+    expect(formatDecimalString('1000000', 'en')).toBe('1,000,000')
+    expect(formatDecimalString('0.000001', 'es')).toBe('0,000001')
   })
 })

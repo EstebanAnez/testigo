@@ -1,8 +1,9 @@
 import { PropsWithChildren, ReactNode } from 'react'
-import { ActivityIndicator, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native'
-import { colors, font, radius, space, TOUCH } from '@/constants/theme'
+import { ActivityIndicator, Pressable, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native'
+import { layout, makeStyles, PRIMARY_HEIGHT, radius, space, TOUCH, type, useTheme } from '@/constants/theme'
 
-export function Card({ children, style, testID }: PropsWithChildren<{ style?: ViewStyle; testID?: string }>) {
+export function Card({ children, style, testID }: PropsWithChildren<{ style?: StyleProp<ViewStyle>; testID?: string }>) {
+  const styles = useStyles()
   return (
     <View style={[styles.card, style]} testID={testID}>
       {children}
@@ -10,34 +11,95 @@ export function Card({ children, style, testID }: PropsWithChildren<{ style?: Vi
   )
 }
 
+/** Field and section label (15/20 semibold). */
 export function Label({ children }: PropsWithChildren) {
+  const styles = useStyles()
   return <Text style={styles.label}>{children}</Text>
 }
 
-export function Muted({ children, testID }: PropsWithChildren<{ testID?: string }>) {
+/** Secondary text. Never use it for amounts. */
+export function Muted({ children, testID, style }: PropsWithChildren<{ testID?: string; style?: StyleProp<TextStyle> }>) {
+  const styles = useStyles()
   return (
-    <Text style={styles.muted} testID={testID}>
+    <Text style={[styles.muted, style]} testID={testID}>
       {children}
     </Text>
   )
 }
 
+export function Body({ children, strong, testID, style }: PropsWithChildren<{ strong?: boolean; testID?: string; style?: StyleProp<TextStyle> }>) {
+  const styles = useStyles()
+  return (
+    <Text style={[strong ? styles.bodyStrong : styles.body, style]} testID={testID}>
+      {children}
+    </Text>
+  )
+}
+
+export function Title({ children, testID }: PropsWithChildren<{ testID?: string }>) {
+  const styles = useStyles()
+  return (
+    <Text accessibilityRole="header" style={styles.title} testID={testID}>
+      {children}
+    </Text>
+  )
+}
+
+/** The one primary action on a screen: brand fill, on-brand text, 56 dp. Never destructive. */
 export function PrimaryButton({
   label,
   onPress,
   testID,
-  tone = 'primary',
   disabled = false,
   busy = false,
+  icon,
 }: {
   label: string
   onPress: () => void
   testID?: string
-  tone?: 'primary' | 'danger' | 'fair' | 'expensive'
   disabled?: boolean
   busy?: boolean
+  icon?: ReactNode
 }) {
-  const base = { danger: colors.danger, expensive: colors.expensive, fair: colors.fair, primary: colors.primary }[tone]
+  const styles = useStyles()
+  const { c } = useTheme()
+  const inactive = disabled || busy
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ busy, disabled: inactive }}
+      disabled={inactive}
+      onPress={onPress}
+      style={({ pressed }) => [styles.primary, { opacity: pressed ? 0.85 : disabled ? 0.45 : 1 }]}
+      testID={testID}
+    >
+      {busy ? <ActivityIndicator color={c.onBrand} /> : icon}
+      <Text style={styles.primaryText}>{label}</Text>
+    </Pressable>
+  )
+}
+
+/** Outline button with the control border. */
+export function SecondaryButton({
+  label,
+  onPress,
+  testID,
+  disabled = false,
+  busy = false,
+  icon,
+  onDeep = false,
+}: {
+  label: string
+  onPress: () => void
+  testID?: string
+  disabled?: boolean
+  busy?: boolean
+  icon?: ReactNode
+  /** Light outline for the deep Witness background. */
+  onDeep?: boolean
+}) {
+  const styles = useStyles()
+  const { c } = useTheme()
   const inactive = disabled || busy
   return (
     <Pressable
@@ -46,43 +108,28 @@ export function PrimaryButton({
       disabled={inactive}
       onPress={onPress}
       style={({ pressed }) => [
-        styles.primary,
-        { backgroundColor: disabled ? colors.neutral : base, opacity: pressed ? 0.85 : disabled ? 0.55 : 1 },
+        styles.secondary,
+        onDeep && styles.secondaryOnDeep,
+        pressed && !onDeep && { backgroundColor: c.brandTint },
+        pressed && onDeep && { opacity: 0.8 },
+        inactive && { opacity: 0.45 },
       ]}
       testID={testID}
     >
-      {busy ? <ActivityIndicator color={colors.onPrimary} /> : null}
-      <Text style={styles.primaryText}>{label}</Text>
+      {busy ? <ActivityIndicator color={onDeep ? c.onDeep : c.brand} /> : icon}
+      <Text style={[styles.secondaryText, onDeep && { color: c.onDeep }]}>{label}</Text>
     </Pressable>
   )
 }
 
-export function SecondaryButton({
-  label,
-  onPress,
-  testID,
-  disabled = false,
-  busy = false,
-}: {
-  label: string
-  onPress: () => void
-  testID?: string
-  disabled?: boolean
-  busy?: boolean
-}) {
-  const inactive = disabled || busy
+/** A text link in brand color with a 48 dp touch area. */
+export function TextLink({ label, onPress, testID, onDeep = false }: { label: string; onPress: () => void; testID?: string; onDeep?: boolean }) {
+  const styles = useStyles()
+  const { c } = useTheme()
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ busy, disabled: inactive }}
-      disabled={inactive}
-      onPress={onPress}
-      style={({ pressed }) => [styles.secondary, pressed && { backgroundColor: colors.neutralSoft }, inactive && { opacity: 0.55 }]}
-      testID={testID}
-    >
-      {busy ? <ActivityIndicator color={colors.primary} /> : null}
-      <Text style={styles.secondaryText}>{label}</Text>
-    </Pressable>
+    <Text accessibilityRole="link" onPress={onPress} style={[styles.link, onDeep && { color: c.onDeep }]} testID={testID}>
+      {label}
+    </Text>
   )
 }
 
@@ -107,12 +154,9 @@ export function Segmented<T extends string>({
   accessibilityLabel: string
   testIDPrefix?: string
 }) {
+  const styles = useStyles()
   return (
-    <View
-      accessibilityLabel={accessibilityLabel}
-      accessibilityRole="radiogroup"
-      style={[styles.segmented, compact && styles.segmentedCompact]}
-    >
+    <View accessibilityLabel={accessibilityLabel} accessibilityRole="radiogroup" style={[styles.segmented, compact && styles.segmentedCompact]}>
       {options.map((option) => {
         const selected = option.value === value
         return (
@@ -143,9 +187,11 @@ export function StateView({
   body?: string
   action?: ReactNode
 }) {
+  const styles = useStyles()
+  const { c } = useTheme()
   return (
     <Card style={styles.state} testID={`state-${kind}`}>
-      {kind === 'loading' ? <ActivityIndicator color={colors.primary} size="large" /> : null}
+      {kind === 'loading' ? <ActivityIndicator color={c.brand} size="large" /> : null}
       <Text style={styles.stateTitle}>{title}</Text>
       {body ? <Text style={styles.stateBody}>{body}</Text> : null}
       {action}
@@ -153,60 +199,84 @@ export function StateView({
   )
 }
 
-export function Banner({ children, tone, testID }: PropsWithChildren<{ tone: 'warning' | 'danger' | 'info'; testID?: string }>) {
+/** Inline message. Info uses the brand tint; warning and danger use the status backgrounds. */
+export function Banner({ children, tone, testID, icon }: PropsWithChildren<{ tone: 'warning' | 'danger' | 'info'; testID?: string; icon?: ReactNode }>) {
+  const styles = useStyles()
+  const { c } = useTheme()
   const palette =
-    tone === 'danger'
-      ? { bg: colors.dangerSoft, fg: colors.danger }
-      : tone === 'warning'
-        ? { bg: colors.expensiveSoft, fg: colors.expensive }
-        : { bg: colors.neutralSoft, fg: colors.neutral }
+    tone === 'danger' ? { bg: c.dangerBg, fg: c.danger } : tone === 'warning' ? { bg: c.cautionBg, fg: c.caution } : { bg: c.brandTint, fg: c.ink }
   return (
-    <View style={[styles.banner, { backgroundColor: palette.bg, borderColor: palette.fg }]} testID={testID}>
+    <View style={[styles.banner, { backgroundColor: palette.bg }]} testID={testID}>
+      {icon}
       <Text style={[styles.bannerText, { color: palette.fg }]}>{children}</Text>
     </View>
   )
 }
 
-const styles = StyleSheet.create({
-  banner: { borderLeftWidth: 4, borderRadius: radius.sm, padding: space.md },
-  bannerText: { ...font.small, fontWeight: '600' },
+/** Pill for modes and small tags (radius 999). */
+export function Pill({ label, testID }: { label: string; testID?: string }) {
+  const styles = useStyles()
+  return (
+    <View style={styles.pill} testID={testID}>
+      <Text style={styles.pillText}>{label}</Text>
+    </View>
+  )
+}
+
+/** Thin divider in the hairline color. */
+export function Hairline() {
+  const styles = useStyles()
+  return <View style={styles.hairline} />
+}
+
+const useStyles = makeStyles((c) => ({
+  banner: { alignItems: 'flex-start', borderRadius: radius.chip, flexDirection: 'row', gap: space.sm, padding: space.md },
+  bannerText: { ...type.label, flex: 1 },
+  body: { ...type.body, color: c.ink },
+  bodyStrong: { ...type.bodyStrong, color: c.ink },
   card: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
+    backgroundColor: c.card,
+    borderColor: c.hairline,
+    borderRadius: radius.card,
     borderWidth: 1,
-    gap: space.sm,
+    gap: space.md,
     padding: space.lg,
   },
-  label: { ...font.label, color: colors.textMuted },
-  muted: { ...font.small, color: colors.textMuted },
+  hairline: { backgroundColor: c.hairline, height: 1 },
+  label: { ...type.label, color: c.inkMuted },
+  link: { ...type.bodyStrong, color: c.brand, paddingVertical: space.md },
+  muted: { ...type.caption, color: c.inkMuted },
+  pill: { alignSelf: 'flex-start', backgroundColor: c.brandTint, borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: space.xs },
+  pillText: { ...type.label, color: c.ink },
   primary: {
     alignItems: 'center',
-    borderRadius: radius.md,
+    backgroundColor: c.brand,
+    borderRadius: radius.button,
     flexDirection: 'row',
     gap: space.sm,
     justifyContent: 'center',
-    paddingVertical: space.sm,
-    minHeight: 56,
+    minHeight: PRIMARY_HEIGHT,
     paddingHorizontal: space.xl,
+    paddingVertical: space.sm,
   },
-  primaryText: { ...font.bodyStrong, color: colors.onPrimary, flexShrink: 1, fontSize: 18, textAlign: 'center' },
+  primaryText: { ...type.bodyStrong, color: c.onBrand, flexShrink: 1, textAlign: 'center' },
   secondary: {
     alignItems: 'center',
-    borderColor: colors.border,
-    borderRadius: radius.md,
+    borderColor: c.controlBorder,
+    borderRadius: radius.button,
     borderWidth: 1.5,
     flexDirection: 'row',
     gap: space.sm,
     justifyContent: 'center',
     minHeight: TOUCH,
-    paddingVertical: space.xs,
     paddingHorizontal: space.lg,
+    paddingVertical: space.sm,
   },
-  secondaryText: { ...font.bodyStrong, color: colors.text, flexShrink: 1, textAlign: 'center' },
+  secondaryOnDeep: { borderColor: c.onDeepMuted },
+  secondaryText: { ...type.bodyStrong, color: c.ink, flexShrink: 1, textAlign: 'center' },
   segment: {
     alignItems: 'center',
-    borderRadius: radius.sm,
+    borderRadius: radius.chip,
     flexGrow: 1,
     justifyContent: 'center',
     minHeight: TOUCH,
@@ -214,12 +284,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.md,
   },
   segmentCompact: { flexGrow: 0 },
-  segmentSelected: { backgroundColor: colors.text },
-  segmentText: { ...font.bodyStrong, color: colors.text },
-  segmentTextSelected: { color: colors.surface },
+  segmentSelected: { backgroundColor: c.ink },
+  segmentText: { ...type.bodyStrong, color: c.ink },
+  segmentTextSelected: { color: c.paper },
   segmented: {
-    backgroundColor: colors.neutralSoft,
-    borderRadius: radius.md,
+    backgroundColor: c.card,
+    borderColor: c.hairline,
+    borderRadius: radius.button,
+    borderWidth: 1,
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: space.xs,
@@ -227,6 +299,10 @@ const styles = StyleSheet.create({
   },
   segmentedCompact: { alignSelf: 'flex-start', flexWrap: 'nowrap' },
   state: { alignItems: 'center', gap: space.md, paddingVertical: space.xxl },
-  stateBody: { ...font.body, color: colors.textMuted, textAlign: 'center' },
-  stateTitle: { ...font.heading, color: colors.text, textAlign: 'center' },
-})
+  stateBody: { ...type.body, color: c.inkMuted, textAlign: 'center' },
+  stateTitle: { ...type.title, color: c.ink, textAlign: 'center' },
+  title: { ...type.title, color: c.ink },
+}))
+
+/** Screen content padding: 16 side margins, 24 between cards. */
+export const screenContent: ViewStyle = { gap: layout.gap, paddingBottom: space.xxl, paddingHorizontal: layout.margin, paddingTop: layout.margin }

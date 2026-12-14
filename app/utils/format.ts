@@ -54,3 +54,21 @@ export function formatDay(timestampMs: number, locale: AppLocale) {
     new Date(timestampMs),
   )
 }
+
+/**
+ * A decimal string from base units ("1000.5", "0.8") in the locale's separators, without going
+ * through floating point: "1.000,5" (es) or "1,000.5" (en).
+ */
+export function formatDecimalString(value: string, locale: AppLocale) {
+  const negative = value.startsWith('-')
+  const [whole = '0', fraction = ''] = (negative ? value.slice(1) : value).split('.')
+  const group = locale === 'es' ? '.' : ','
+  const decimal = locale === 'es' ? ',' : '.'
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, group)
+  return `${negative ? '−' : ''}${grouped}${fraction ? decimal + fraction : ''}`
+}
+
+/** A rate as people write it: "1.420" rather than "1.420,00" when it is a whole number. */
+export function formatRateCompact(value: number, fiat: OfferFiat, locale: AppLocale) {
+  return new Intl.NumberFormat(NUMBER_LOCALE[locale], { maximumFractionDigits: RATE_DECIMALS[fiat] }).format(value)
+}
