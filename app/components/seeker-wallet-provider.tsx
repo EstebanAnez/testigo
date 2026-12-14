@@ -21,6 +21,7 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Client, createDefaultClient, SolanaCluster } from '@wallet-ui/react-native-kit'
 import { createContext, PropsWithChildren, useContext, useMemo } from 'react'
+import { withWalletHandoff } from '@/modules/wallet-handoff'
 
 export interface SeekerWalletAccount {
   address: Address
@@ -89,7 +90,7 @@ export function SeekerWalletProvider({
       chain,
       client,
       async connect() {
-        const next = await (await seeker()).connect()
+        const next = await withWalletHandoff(async () => (await seeker()).connect())
         await setAuthorization(next)
         return toAccount(next)!
       },
@@ -101,7 +102,9 @@ export function SeekerWalletProvider({
       identity,
       async sendTransactions(instructions) {
         const { address } = connected()
-        const { value: latestBlockhash } = await client.rpc.getLatestBlockhash().send()
+        // 'confirmed' is the newest usable blockhash: it gives a slow approval in the wallet the most time
+        // before the transaction expires (about 150 blocks).
+        const { value: latestBlockhash } = await client.rpc.getLatestBlockhash({ commitment: 'confirmed' }).send()
         const transaction = pipe(
           createTransactionMessage({ version: 0 }),
           (message) => setTransactionMessageFeePayer(address, message),
@@ -110,18 +113,18 @@ export function SeekerWalletProvider({
           compileTransaction,
         )
         const payload = new Uint8Array(getTransactionEncoder().encode(transaction))
-        const [signature] = await (await seeker()).signAndSendTransactions([payload])
+        const [signature] = await withWalletHandoff(async () => (await seeker()).signAndSendTransactions([payload]))
         return getBase58Decoder().decode(signature)
       },
       async signIn(payload) {
         const client = await seeker()
-        const result = await client.signIn(payload)
+        const result = await withWalletHandoff(() => client.signIn(payload))
         await setAuthorization(await client.restore())
         return result
       },
       async signMessages(message) {
         const { address } = connected()
-        const [signed] = await (await seeker()).signMessages([address], [message])
+        const [signed] = await withWalletHandoff(async () => (await seeker()).signMessages([address], [message]))
         return signed
       },
       async walletAvailability() {

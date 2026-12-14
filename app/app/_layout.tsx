@@ -8,6 +8,7 @@ import { SplashHandoff } from '@/components/splash-handoff'
 import { fonts, useTheme } from '@/constants/theme'
 import { JudgeProvider } from '@/features/judge/judge-provider'
 import { PreferencesProvider, usePreferences } from '@/features/preferences/preferences-provider'
+import { setWalletHandoffTitle } from '@/modules/wallet-handoff'
 
 function RootStack() {
   const { t } = usePreferences()
@@ -15,6 +16,9 @@ function RootStack() {
   useEffect(() => {
     void SystemUI.setBackgroundColorAsync(c.paper)
   }, [c.paper])
+  useEffect(() => {
+    setWalletHandoffTitle(t('wallet.handoff'))
+  }, [t])
   return (
     <>
       <Stack

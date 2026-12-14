@@ -15,7 +15,7 @@ import { usePreferences } from '@/features/preferences/preferences-provider'
 import { getPayment } from '@/features/witness/payment-session'
 import { ExternalLink, JudgeBanner, Mono } from '@/features/witness/witness-ui'
 import { formatDecimalString } from '@/utils/format'
-import { explorerTxUrl, waitForConfirmation } from '@/utils/devnet'
+import { explorerTxUrl, findMemoSignature, isWalletSessionClosed, waitForConfirmation } from '@/utils/devnet'
 import { formatError } from '@/utils/format-error'
 import { demoApi } from '@/utils/proxy-client'
 import { extractMessageSignature, verifyMessageSignature } from '@/utils/verify-signed-message'
@@ -47,6 +47,8 @@ export function ReceiptScreen() {
   const [memo, setMemo] = useState<{ signature: string; confirmed: boolean } | null>(null)
   const [busy, setBusy] = useState<'sign' | 'cosign' | 'anchor' | null>(null)
   const [error, setError] = useState<string | null>(null)
+  /** The step whose wallet session dropped: its button turns into "Try again". */
+  const [dropped, setDropped] = useState<'sign' | 'anchor' | null>(null)
 
   const deal = useMemo<DealRecord | null>(() => {
     if (!payment) return null
@@ -90,10 +92,16 @@ export function ReceiptScreen() {
   async function run(step: 'sign' | 'cosign' | 'anchor', action: () => Promise<void>) {
     setBusy(step)
     setError(null)
+    setDropped(null)
     try {
       await action()
     } catch (reason) {
       if ((reason as { code?: string }).code === 'cancelled') return
+      if (isWalletSessionClosed(reason) && step === 'sign') {
+        setDropped('sign')
+        setError(t('receipt.walletDropped'))
+        return
+      }
       const text = formatError(reason)
       setError(/fetch failed|network|UnknownHost|timed out/i.test(text) ? t('receipt.errorNetwork') : text)
     } finally {
@@ -135,8 +143,30 @@ export function ReceiptScreen() {
 
   const anchor = () =>
     run('anchor', async () => {
-      if (!hex) return
-      const signature = await wallet.sendTransactions([getAddMemoInstruction({ memo: receiptMemo(hex) })])
+      if (!hex || !wallet.account) return
+      let signature: string
+      try {
+        signature = await wallet.sendTransactions([getAddMemoInstruction({ memo: receiptMemo(hex) })])
+      } catch (reason) {
+        const code = (reason as { code?: string } | null)?.code
+        if (code === 'wallet-error') {
+          // The wallet could not submit it (most often an expired blockhash after a slow approval): nothing landed.
+          setDropped('anchor')
+          setError(t('receipt.anchorExpired'))
+          return
+        }
+        if (!isWalletSessionClosed(reason)) throw reason
+        // The wallet may have sent it before the session dropped: never send a second memo blindly.
+        setError(t('receipt.anchorLooking'))
+        const landed = await findMemoSignature(wallet.client, wallet.account.address, receiptMemo(hex))
+        if (!landed) {
+          setDropped('anchor')
+          setError(t('receipt.anchorDropped'))
+          return
+        }
+        setError(null)
+        signature = landed
+      }
       setMemo({ confirmed: false, signature })
       await confirmMemo(signature)
     })
@@ -204,7 +234,7 @@ export function ReceiptScreen() {
             <PrimaryButton
               busy={busy === 'sign'}
               disabled={!message}
-              label={t('receipt.sign')}
+              label={dropped === 'sign' ? t('receipt.retry') : t('receipt.sign')}
               onPress={() => void signAsUser()}
               testID="receipt-sign"
             />
@@ -255,14 +285,14 @@ export function ReceiptScreen() {
             <PrimaryButton
               busy={busy === 'anchor'}
               disabled={!userProof || !hex}
-              label={t('receipt.anchor')}
+              label={dropped === 'anchor' ? t('receipt.retry') : t('receipt.anchor')}
               onPress={() => void anchor()}
               testID="receipt-anchor-button"
             />
           )}
         </Card>
 
-        {error ? <Banner tone="danger">{error}</Banner> : null}
+        {error ? <Banner tone={dropped || busy === 'anchor' ? 'warning' : 'danger'}>{error}</Banner> : null}
         <SecondaryButton
           disabled={!userProof}
           label={t('receipt.share')}

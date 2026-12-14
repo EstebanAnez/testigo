@@ -1,0 +1,7 @@
+{
+  "name": "wallet-handoff",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Keeps Testigo running while a wallet app is in front, so the Mobile Wallet Adapter session survives a slow approval.",
+  "main": "index.ts"
+}

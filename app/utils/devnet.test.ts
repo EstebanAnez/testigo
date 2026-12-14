@@ -1,6 +1,12 @@
-import type { Signature } from '@solana/kit'
+import type { Address, Signature } from '@solana/kit'
 import { describe, expect, it, vi } from 'vitest'
-import { explorerTxUrl, isAirdropRateLimited, waitForConfirmation } from './devnet'
+import {
+  explorerTxUrl,
+  findMemoSignature,
+  isAirdropRateLimited,
+  isWalletSessionClosed,
+  waitForConfirmation,
+} from './devnet'
 
 describe('isAirdropRateLimited', () => {
   it('detects HTTP 429 errors', () => {
@@ -57,5 +63,43 @@ describe('waitForConfirmation', () => {
     await expect(result).resolves.toBe('confirmed')
     expect(calls).toBe(2)
     vi.useRealTimers()
+  })
+})
+
+describe('findMemoSignature', () => {
+  const owner = 'DRGRxSZyNy8SmfJDdkd3TVkfrNyhTUe3pPkS7QBnkZun' as Address
+  const memo = 'testigo-receipt-v1:abc'
+  function clientWith(pages: unknown[][]) {
+    let call = 0
+    const getSignaturesForAddress = vi.fn(() => ({
+      send: () => Promise.resolve(pages[Math.min(call++, pages.length - 1)]),
+    }))
+    return { client: { rpc: { getSignaturesForAddress } } as never, getSignaturesForAddress }
+  }
+
+  it('finds the memo once it lands', async () => {
+    const { client, getSignaturesForAddress } = clientWith([
+      [{ err: null, memo: null, signature: 'other' }],
+      [{ err: null, memo: `[54] ${memo}`, signature: 'landed' }],
+    ])
+    await expect(findMemoSignature(client, owner, memo, { attempts: 3, delayMs: 0 })).resolves.toBe('landed')
+    expect(getSignaturesForAddress).toHaveBeenCalledTimes(2)
+  })
+
+  it('ignores failed transactions and gives up after the attempts', async () => {
+    const { client } = clientWith([
+      [{ err: { InstructionError: [0, 'x'] }, memo: `[54] ${memo}`, signature: 'failed' }],
+    ])
+    await expect(findMemoSignature(client, owner, memo, { attempts: 2, delayMs: 0 })).resolves.toBeNull()
+  })
+})
+
+describe('isWalletSessionClosed', () => {
+  it('matches only the session-closed code', () => {
+    expect(
+      isWalletSessionClosed(Object.assign(new Error('The wallet session ended'), { code: 'session-closed' })),
+    ).toBe(true)
+    expect(isWalletSessionClosed(Object.assign(new Error('declined'), { code: 'request-declined' }))).toBe(false)
+    expect(isWalletSessionClosed(null)).toBe(false)
   })
 })

@@ -80,3 +80,31 @@ export async function waitForConfirmation(client: Client, signature: Signature, 
   }
   throw new Error('Timed out waiting for confirmation; check the explorer link before retrying')
 }
+
+/**
+ * After a wallet session drops during sign-and-send, the transaction may still have landed.
+ * Looks through the owner's recent transactions for one whose memo contains `memoText`.
+ */
+export async function findMemoSignature(
+  client: Client,
+  owner: Address,
+  memoText: string,
+  { attempts = 8, delayMs = 2_500 }: { attempts?: number; delayMs?: number } = {},
+): Promise<Signature | null> {
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    try {
+      const entries = await client.rpc.getSignaturesForAddress(owner, { commitment: 'confirmed', limit: 10 }).send()
+      const hit = entries.find((entry) => !entry.err && entry.memo?.includes(memoText))
+      if (hit) return hit.signature
+    } catch {
+      // One failed poll is not an answer; keep looking until the attempts run out.
+    }
+    if (attempt < attempts - 1) await new Promise((resolve) => setTimeout(resolve, delayMs))
+  }
+  return null
+}
+
+/** Seeker Connect reports a dropped wallet session with this code. */
+export function isWalletSessionClosed(error: unknown) {
+  return (error as { code?: string } | null)?.code === 'session-closed'
+}
