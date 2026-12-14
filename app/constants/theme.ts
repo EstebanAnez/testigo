@@ -37,6 +37,33 @@ const light = {
   qrTile: '#FFFFFF',
   qrModule: '#000000',
   scrim: 'rgba(13, 27, 42, 0.5)',
+  /** The two halves of the mark (light mark: brand + ink). Never recolor a half as a status. */
+  markLeft: '#2346E8',
+  markRight: '#0D1B2A',
+  /** Splash, adaptive icon and the mark chip: brand blue in both themes, cream and ink halves. */
+  brandSolid: '#2346E8',
+  markOnBrandLeft: '#F7F5F0',
+  markOnBrandRight: '#0D1B2A',
+  /** Spot illustrations (brand kit v1.1). */
+  artShadow: 'rgba(13, 27, 42, 0.08)',
+  artCard: '#FFFFFF',
+  artLine: '#DAD6CC',
+  artInk: '#0D1B2A',
+  artTintBrand: '#DCE4FF',
+  artTintDanger: '#FDE7E5',
+  artTintCaution: '#FFF1D6',
+  artTintNeutral: '#EEF1F5',
+  artNeutralHalf: '#A9B4C2',
+  artNeutralLine: '#4A5868',
+  artCoral: '#FF5A4E',
+  artVerified: '#0B7A4B',
+  artDanger: '#B3261E',
+  artCaution: '#F5B84A',
+  artOnCaution: '#0D1B2A',
+  artOnBadge: '#FFFFFF',
+  /** Ribbon pattern: on paper, and on the deep Witness background. */
+  ribbon: 'rgba(35, 70, 232, 0.07)',
+  ribbonDeep: 'rgba(142, 166, 255, 0.10)',
 }
 
 export type Palette = typeof light
@@ -69,6 +96,29 @@ const dark: Palette = {
   qrTile: '#FFFFFF',
   qrModule: '#000000',
   scrim: 'rgba(0, 0, 0, 0.6)',
+  markLeft: '#F7F5F0',
+  markRight: '#8EA6FF',
+  brandSolid: '#2346E8',
+  markOnBrandLeft: '#F7F5F0',
+  markOnBrandRight: '#0D1B2A',
+  artShadow: 'rgba(0, 0, 0, 0.3)',
+  artCard: '#152033',
+  artLine: '#26344A',
+  artInk: '#EEF1F5',
+  artTintBrand: '#1C2A55',
+  artTintDanger: '#331616',
+  artTintCaution: '#2E2410',
+  artTintNeutral: '#1A2536',
+  artNeutralHalf: '#5C6B80',
+  artNeutralLine: '#A9B4C2',
+  artCoral: '#FF5A4E',
+  artVerified: '#0B7A4B',
+  artDanger: '#B3261E',
+  artCaution: '#F5B84A',
+  artOnCaution: '#0D1B2A',
+  artOnBadge: '#FFFFFF',
+  ribbon: 'rgba(142, 166, 255, 0.10)',
+  ribbonDeep: 'rgba(142, 166, 255, 0.10)',
 }
 
 export const palettes = { dark, light } as const
