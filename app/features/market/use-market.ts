@@ -1,10 +1,21 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, type QueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { summarizeCoin, type CoinMarket } from '@/features/market/market-summary'
 import type { MarketFiat } from '@/features/market/currencies'
 import { proxyApi, ProxyError } from '@/utils/proxy-client'
 
 const REFRESH_MS = 60_000
+
+/**
+ * Starts the Today requests while fonts and the splash animation are still loading, so the first
+ * render finds them in flight or done. Same keys and functions as useMarket.
+ */
+export function prefetchMarket(client: QueryClient, fiat: MarketFiat) {
+  const vs = fiat.toLowerCase()
+  void client.prefetchQuery({ queryFn: () => proxyApi.rate(vs), queryKey: ['rate', vs] })
+  void client.prefetchQuery({ queryFn: () => proxyApi.tickers('tether', vs), queryKey: ['tickers', 'tether', vs] })
+  void client.prefetchQuery({ queryFn: () => proxyApi.tickers('usd-coin', vs), queryKey: ['tickers', 'usd-coin', vs] })
+}
 
 export type MarketProblem = { kind: 'offline' } | { kind: 'error'; code: string } | { kind: 'empty' }
 
@@ -38,7 +49,11 @@ export function useMarket(fiat: MarketFiat): MarketState {
   const vs = fiat.toLowerCase()
   const options = { refetchInterval: REFRESH_MS, retry: 1, staleTime: 30_000 }
   const rate = useQuery({ queryFn: () => proxyApi.rate(vs), queryKey: ['rate', vs], ...options })
-  const usdtTickers = useQuery({ queryFn: () => proxyApi.tickers('tether', vs), queryKey: ['tickers', 'tether', vs], ...options })
+  const usdtTickers = useQuery({
+    queryFn: () => proxyApi.tickers('tether', vs),
+    queryKey: ['tickers', 'tether', vs],
+    ...options,
+  })
   const usdcTickers = useQuery({
     queryFn: () => proxyApi.tickers('usd-coin', vs),
     queryKey: ['tickers', 'usd-coin', vs],
@@ -53,7 +68,8 @@ export function useMarket(fiat: MarketFiat): MarketState {
     let problem: MarketProblem | null = firstError ? classifyError(firstError) : null
     // Tickers failing alone still leaves a usable anchor; only report when the anchor is gone too.
     if (!rate.error && hasData) problem = null
-    if (!problem && !hasData && rate.isSuccess && usdtTickers.isFetched && usdcTickers.isFetched) problem = { kind: 'empty' }
+    if (!problem && !hasData && rate.isSuccess && usdtTickers.isFetched && usdcTickers.isFetched)
+      problem = { kind: 'empty' }
     return {
       hasData,
       loading: !hasData && (rate.isPending || usdtTickers.isPending || usdcTickers.isPending) && !problem,

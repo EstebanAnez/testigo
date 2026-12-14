@@ -65,10 +65,18 @@ export class ProxyError extends Error {
   }
 }
 
+const GET_TIMEOUT_MS = 8_000
+
 export async function proxyGet<T>(path: string, params: Record<string, string | number>, signal?: AbortSignal) {
   const query = new URLSearchParams(Object.entries(params).map(([key, value]) => [key, String(value)]))
   const url = `${AppConfig.proxyUrl}${path}?${query}`
-  const response = await fetch(url, { signal, headers: { accept: 'application/json' } })
+  // A stalled request (for example a cold serverless start that hangs) fails after 8 s so the query retries,
+  // instead of waiting for the platform's much longer socket timeout.
+  const timeout = AbortSignal.timeout(GET_TIMEOUT_MS)
+  const response = await fetch(url, {
+    headers: { accept: 'application/json' },
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+  })
   const body: unknown = await response.json().catch(() => null)
   if (!response.ok) {
     const error = (body as ProxyErrorBody | null)?.error
@@ -138,9 +146,13 @@ export type DemoPayKind = 'real' | 'fake' | 'short'
 
 export const demoApi = {
   info: async () => (await proxyGet<DemoInfo>('/demo/info', {})).data,
-  fund: (wallet: string) => proxyPost<{ signature: string; lamports: number; wallet: string }>('/demo/fund', { wallet }),
+  fund: (wallet: string) =>
+    proxyPost<{ signature: string; lamports: number; wallet: string }>('/demo/fund', { wallet }),
   pay: (body: { amount: string; kind: DemoPayKind; recipient: string; reference: string }) =>
-    proxyPost<{ signature: string; amount: string; decimals: number; kind: DemoPayKind; mint: string }>('/demo/pay', body),
+    proxyPost<{ signature: string; amount: string; decimals: number; kind: DemoPayKind; mint: string }>(
+      '/demo/pay',
+      body,
+    ),
   cosign: (hash: string) =>
     proxyPost<{ label: string; message: string; signature: string; signer: string }>('/demo/cosign', { hash }),
 }
