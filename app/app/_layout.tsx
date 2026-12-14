@@ -4,6 +4,7 @@ import * as SystemUI from 'expo-system-ui'
 import { useEffect } from 'react'
 import 'react-native-reanimated'
 import { AppProviders } from '@/components/app-providers'
+import { SplashHandoff } from '@/components/splash-handoff'
 import { fonts, useTheme } from '@/constants/theme'
 import { JudgeProvider } from '@/features/judge/judge-provider'
 import { PreferencesProvider, usePreferences } from '@/features/preferences/preferences-provider'
@@ -40,6 +41,7 @@ function RootStack() {
         <Stack.Screen name="dev" options={{ title: 'Developer checks' }} />
       </Stack>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      <SplashHandoff />
     </>
   )
 }
