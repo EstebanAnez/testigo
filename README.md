@@ -17,7 +17,9 @@ In Argentina and Bolivia people buy and sell USDT and USDC with strangers on Wha
 
 ## Judge it in a few minutes
 
-Run on 2026-12-13 from a clean install of the release APK on a wiped emulator, against the hosted proxy. Times are from installing the APK, driven by a script that took a screenshot after every step:
+Each full run spends 1.8 worthless devnet USDC from the shared demo payer: 1 for the honest buyer and 0.8 for the short payment (the fake token costs nothing). Please use 1 so the faucet supply lasts for every judge.
+
+Run on 2026-12-13 (at 5 USDC, the default then) from a clean install of the release APK on a wiped emulator, against the hosted proxy. Times are from installing the APK, driven by a script that took a screenshot after every step:
 
 | Step | Result | Time |
 | --- | --- | --- |
@@ -34,7 +36,7 @@ Screenshots: [`docs/evidence/m3-release-*`](docs/evidence).
 2. Open Testigo. **Today** shows the fair USDT range in ARS from live CoinGecko data.
 3. Open **Check a deal** and tap the example "Vendo 1000 usdt a 1.420, solo hoy". The verdict is *Too good to be true*.
 4. Open the **Witness** tab and connect the wallet. Judge mode, on by default on devnet, adds devnet SOL for fees on first connect.
-5. Enter 5 and tap **Show payment QR**. Below the QR, tap **Simulate honest buyer**. The verdict is *Real dollars ✓*.
+5. Enter 1 and tap **Show payment QR**. Below the QR, tap **Simulate honest buyer**. The verdict is *Real dollars ✓*.
 6. Go back, make a new request and tap **Simulate scammer (fake USDT)**. The verdict is *Fake token ⛔*, with the impostor report. Make one more request and tap **Simulate short payment**. The verdict is *Short amount ⚠️*, showing the expected and received amounts.
 7. After *Real dollars ✓*, tap **Create a signed receipt**. You sign the deal hash, the demo counterparty adds its signature, the hash is anchored on devnet, and you can share the receipt.
 

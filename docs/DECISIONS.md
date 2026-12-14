@@ -151,3 +151,9 @@ One entry per decision: what was decided, the options considered, and why. Newes
 - **Decision:** rename "Judge in 60 seconds" to "Judge it in a few minutes" and show the times measured on the clean-install run.
 - **Options:** keep the 60-second heading; shorten the path (skip Check a deal or the wallet step) to fit 60 s; state the measured times.
 - **Why:** the measured run took 87 s just to install, check a deal and connect a wallet, so a 60-second claim would be false. Each verdict appears within 15 s of the tap, which is the part that matters for judging.
+
+## 2026-12-14: Judge demo amount lowered to 1 USDC
+
+- **Decision:** the Witness amount defaults to 1 USDC, so the short payment is 0.8 and a full judge run costs 1.8 devnet USDC instead of 9. Supersedes the 5 USDC default.
+- **Options:** keep 5 (9 per run, about 2 judges per faucet request); 1 (1.8 per run, about 11); lower still (0.1), which reads less clearly on screen.
+- **Why:** the Circle faucet gives 20 USDC every 2 hours and the payer is shared by every judge. 1 and 0.8 are still clear on screen, and the short payment stays an exact 4/5 in base units.

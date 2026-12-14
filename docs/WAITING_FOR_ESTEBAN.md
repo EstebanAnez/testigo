@@ -5,14 +5,14 @@ Things only you can do, in order. Each has exact clicks. Checked live on 2026-12
 | Item | Status when checked |
 | --- | --- |
 | Devnet SOL for the payer | **Done**: 9.95 SOL |
-| Devnet USDC for the payer | **Low**: 10.1 USDC left, enough for one more full judge run (9 USDC each) |
+| Devnet USDC for the payer | You are topping it up; a full judge run now costs 1.8 USDC |
 | Impostor mint | **Done**: `H3Jtr6FCnQCrMKqAKJTSK4YWTSLk757i2Co42LSEZyec`, committed in `proxy/src/demo/config.ts` |
 | Proxy on Vercel | **Done**: `https://testigo-proxy.vercel.app/health` returns `keyConfigured: true`, `demoConfigured: true`; `/demo/info` shows the impostor mint |
 | GitHub release `v1.0.0` | **Draft**, not published |
 
 ## 1. Top up devnet USDC before judging (repeat every couple of hours while judges test)
 
-Each judge run spends 9 devnet USDC (5 for the honest buyer, 4 for the short payment; the fake token is free).
+Each judge run spends 1.8 devnet USDC (1 for the honest buyer, 0.8 for the short payment; the fake token is free), so 20 USDC covers about 11 judges. A judge who types a larger amount spends more (the cap is 50).
 
 1. Open https://faucet.circle.com.
 2. Choose **USDC** and network **Solana Devnet**.
