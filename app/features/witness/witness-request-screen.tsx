@@ -4,6 +4,7 @@ import { useKeepAwake } from 'expo-keep-awake'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect, useMemo, useState } from 'react'
 import { ScrollView, Text, useWindowDimensions, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Illustration } from '@/components/illustrations'
 import { QrCode } from '@/components/qr-code'
 import { RibbonPattern } from '@/components/ribbon-pattern'
@@ -44,6 +45,7 @@ export function WitnessRequestScreen() {
   const { t, judgeMode, locale } = usePreferences()
   const { account } = useSeekerWallet()
   const { width } = useWindowDimensions()
+  const insets = useSafeAreaInsets()
   const asset: WitnessAsset = params.asset === 'USDC' ? 'USDC' : 'USDT'
   const token = ACTIVE_CLUSTER.real[asset]
   const amount = normalizeAmount(params.amount)
@@ -135,7 +137,8 @@ export function WitnessRequestScreen() {
     )
   }
 
-  const settled = state.phase === 'found' && (state.result.confirmation === 'confirmed' || state.result.confirmation === 'finalized')
+  const settled =
+    state.phase === 'found' && (state.result.confirmation === 'confirmed' || state.result.confirmation === 'finalized')
   if (state.phase === 'found' && settled) {
     return (
       <ScrollView contentContainerStyle={screenContent} style={styles.paper}>
@@ -156,59 +159,62 @@ export function WitnessRequestScreen() {
   const qrSize = Math.min(width - space.lg * 2 - space.xl * 2, 360)
   const step = state.phase === 'found' ? 2 : 0
   return (
-    <ScrollView contentContainerStyle={[screenContent, styles.deepContent]} style={styles.deep}>
-      {deepHeader}
-      <KeepAwake />
-      <StatusBar style="light" />
-      <JudgeBanner onDeep />
-      <View style={styles.amountBlock}>
-        <Text style={styles.amount} testID="qr-amount">
-          {formatDecimalString(amount, locale)} {token.symbol}
-        </Text>
-        <Text style={styles.tokenName}>{token.name}</Text>
-        {token.symbol !== asset ? (
-          <Text style={styles.standsIn} testID="qr-stands-in">
-            {t('witness.standsIn', { asset })}
+    // The scroll area stops above the system navigation bar, so no line ever sits under the gesture handle.
+    <View style={[styles.deep, { paddingBottom: insets.bottom }]}>
+      <ScrollView contentContainerStyle={[screenContent, styles.deepContent]} style={styles.deep}>
+        {deepHeader}
+        <KeepAwake />
+        <StatusBar style="light" />
+        <JudgeBanner onDeep />
+        <View style={styles.amountBlock}>
+          <Text style={styles.amount} testID="qr-amount">
+            {formatDecimalString(amount, locale)} {token.symbol}
           </Text>
-        ) : null}
-      </View>
-      <View style={styles.qrBand}>
-        <RibbonPattern onDeep />
-        <View style={styles.qrTile} testID="witness-qr-card">
-          <QrCode size={qrSize} testID="witness-qr" value={url} />
+          <Text style={styles.tokenName}>{token.name}</Text>
+          {token.symbol !== asset ? (
+            <Text style={styles.standsIn} testID="qr-stands-in">
+              {t('witness.standsIn', { asset })}
+            </Text>
+          ) : null}
         </View>
-      </View>
-      <Text style={styles.showHint}>{t('witness.showToOther')}</Text>
+        <View style={styles.qrBand}>
+          <RibbonPattern onDeep />
+          <View style={styles.qrTile} testID="witness-qr-card">
+            <QrCode size={qrSize} testID="witness-qr" value={url} />
+          </View>
+        </View>
+        <Text style={styles.showHint}>{t('witness.showToOther')}</Text>
 
-      {state.phase === 'expired' ? (
-        <Card testID="witness-expired">
-          <Text style={styles.heading}>{t('witness.expiredTitle')}</Text>
-          <Body>{t('witness.expiredBody')}</Body>
-          <SecondaryButton label={t('witness.checkAgain')} onPress={checkAgain} testID="check-again" />
-          <PrimaryButton label={t('witness.newRequest')} onPress={startOver} testID="new-request" />
-        </Card>
-      ) : (
-        <StatusSteps
-          attempts={state.phase === 'waiting' ? state.attempts : 0}
-          createdAt={createdAt}
-          lastError={state.phase === 'waiting' && state.lastError}
-          step={step}
-        />
-      )}
+        {state.phase === 'expired' ? (
+          <Card testID="witness-expired">
+            <Text style={styles.heading}>{t('witness.expiredTitle')}</Text>
+            <Body>{t('witness.expiredBody')}</Body>
+            <SecondaryButton label={t('witness.checkAgain')} onPress={checkAgain} testID="check-again" />
+            <PrimaryButton label={t('witness.newRequest')} onPress={startOver} testID="new-request" />
+          </Card>
+        ) : (
+          <StatusSteps
+            attempts={state.phase === 'waiting' ? state.attempts : 0}
+            createdAt={createdAt}
+            lastError={state.phase === 'waiting' && state.lastError}
+            step={step}
+          />
+        )}
 
-      {judgeMode && state.phase === 'waiting' ? (
-        <JudgeSheet amount={amount} onSent={nudge} recipient={expected.recipient} reference={reference} />
-      ) : null}
+        {judgeMode && state.phase === 'waiting' ? (
+          <JudgeSheet amount={amount} onSent={nudge} recipient={expected.recipient} reference={reference} />
+        ) : null}
 
-      <View style={styles.meta}>
-        <Text style={styles.metaText}>{t('witness.scanHint', { wallet: shortAddress(expected.recipient) })}</Text>
-        <DevnetNote onDeep />
-        <Text style={styles.metaText}>{t('witness.referenceLabel')}</Text>
-        <Text selectable style={styles.reference} testID="witness-reference">
-          {reference}
-        </Text>
-      </View>
-    </ScrollView>
+        <View style={styles.meta}>
+          <Text style={styles.metaText}>{t('witness.scanHint', { wallet: shortAddress(expected.recipient) })}</Text>
+          <DevnetNote onDeep />
+          <Text style={styles.metaText}>{t('witness.referenceLabel')}</Text>
+          <Text selectable style={styles.reference} testID="witness-reference">
+            {reference}
+          </Text>
+        </View>
+      </ScrollView>
+    </View>
   )
 }
 
@@ -217,27 +223,53 @@ function KeepAwake() {
   return null
 }
 
-const STEP_KEYS = ['witness.step.waiting', 'witness.step.detected', 'witness.step.confirming', 'witness.step.confirmed'] as const
+const STEP_KEYS = [
+  'witness.step.waiting',
+  'witness.step.detected',
+  'witness.step.confirming',
+  'witness.step.confirmed',
+] as const
 
 /** Live status line: Waiting for payment… → Payment detected → Confirming → Confirmed. */
-function StatusSteps({ step, createdAt, attempts, lastError }: { step: number; createdAt: number; attempts: number; lastError: boolean }) {
+function StatusSteps({
+  step,
+  createdAt,
+  attempts,
+  lastError,
+}: {
+  step: number
+  createdAt: number
+  attempts: number
+  lastError: boolean
+}) {
   const styles = useStyles()
   const { t } = usePreferences()
   const now = useNow(1000)
+  const { fontScale, width } = useWindowDimensions()
+  // Four columns only when each label has room for its longest word; otherwise one step per line.
+  const columns = width / Math.max(fontScale, 1) >= 380 && fontScale <= 1.3
   const left = Math.max(0, REQUEST_TTL_MS - (now - createdAt))
   const minutes = Math.floor(left / 60_000)
   const seconds = Math.floor((left % 60_000) / 1000)
   return (
     <View accessibilityLiveRegion="polite" style={styles.steps} testID="witness-waiting">
-      <Illustration name="waiting" scheme="dark" size={96} />
-      <Text style={styles.stepNow} testID="witness-step">
-        {t(STEP_KEYS[step]!)}
-      </Text>
-      <View style={styles.stepRow}>
+      <View style={styles.stepHead}>
+        <Illustration name="waiting" scheme="dark" size={96} />
+        <Text style={styles.stepNow} testID="witness-step">
+          {t(STEP_KEYS[step]!)}
+        </Text>
+      </View>
+      <View style={columns ? styles.stepRow : styles.stepList}>
         {STEP_KEYS.map((key, index) => (
-          <View key={key} style={styles.stepItem}>
+          <View key={key} style={columns ? styles.stepItem : styles.stepLine}>
             <View style={[styles.stepDot, index <= step ? styles.stepDotOn : null]} />
-            <Text numberOfLines={2} style={[styles.stepLabel, index === step ? styles.stepLabelOn : null]}>
+            <Text
+              style={[
+                styles.stepLabel,
+                columns ? null : styles.stepLabelLine,
+                index === step ? styles.stepLabelOn : null,
+              ]}
+            >
               {t(key)}
             </Text>
           </View>
@@ -245,7 +277,8 @@ function StatusSteps({ step, createdAt, attempts, lastError }: { step: number; c
       </View>
       {step === 0 ? (
         <Text style={styles.metaText}>
-          {t('witness.expiresIn', { time: `${minutes}:${String(seconds).padStart(2, '0')}` })} · {t('witness.checks', { count: attempts })}
+          {t('witness.expiresIn', { time: `${minutes}:${String(seconds).padStart(2, '0')}` })} ·{' '}
+          {t('witness.checks', { count: attempts })}
         </Text>
       ) : null}
       {lastError ? <Text style={styles.metaText}>{t('witness.rpcRetry')}</Text> : null}
@@ -255,7 +288,17 @@ function StatusSteps({ step, createdAt, attempts, lastError }: { step: number; c
 }
 
 /** Judge mode: the proxy's demo payer pays this request as an honest buyer, a scammer, or short. */
-function JudgeSheet({ amount, recipient, reference, onSent }: { amount: string; recipient: string; reference: string; onSent: () => void }) {
+function JudgeSheet({
+  amount,
+  recipient,
+  reference,
+  onSent,
+}: {
+  amount: string
+  recipient: string
+  reference: string
+  onSent: () => void
+}) {
   const { t } = usePreferences()
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState<DemoPayKind | null>(null)
@@ -281,13 +324,43 @@ function JudgeSheet({ amount, recipient, reference, onSent }: { amount: string; 
   const disabled = overCap || busy !== null || sent !== null
   return (
     <>
-      <SecondaryButton disabled={sent !== null} label={sent ? t('judge.sent') : t('judge.openSheet')} onDeep onPress={() => setOpen(true)} testID="judge-open" />
-      <Sheet closeLabel={t('judge.close')} onClose={() => setOpen(false)} testID="judge-panel" title={t('judge.panelTitle')} visible={open}>
+      <SecondaryButton
+        disabled={sent !== null}
+        label={sent ? t('judge.sent') : t('judge.openSheet')}
+        onDeep
+        onPress={() => setOpen(true)}
+        testID="judge-open"
+      />
+      <Sheet
+        closeLabel={t('judge.close')}
+        onClose={() => setOpen(false)}
+        testID="judge-panel"
+        title={t('judge.panelTitle')}
+        visible={open}
+      >
         <Body>{t('judge.panelBody')}</Body>
         {overCap ? <Banner tone="warning">{t('judge.overCap', { max: JUDGE_MAX_TOKENS })}</Banner> : null}
-        <PrimaryButton busy={busy === 'real'} disabled={disabled} label={t('judge.honest')} onPress={() => void pay('real')} testID="judge-honest" />
-        <SecondaryButton busy={busy === 'fake'} disabled={disabled} label={t('judge.scammer')} onPress={() => void pay('fake')} testID="judge-scammer" />
-        <SecondaryButton busy={busy === 'short'} disabled={disabled} label={t('judge.short')} onPress={() => void pay('short')} testID="judge-short" />
+        <PrimaryButton
+          busy={busy === 'real'}
+          disabled={disabled}
+          label={t('judge.honest')}
+          onPress={() => void pay('real')}
+          testID="judge-honest"
+        />
+        <SecondaryButton
+          busy={busy === 'fake'}
+          disabled={disabled}
+          label={t('judge.scammer')}
+          onPress={() => void pay('fake')}
+          testID="judge-scammer"
+        />
+        <SecondaryButton
+          busy={busy === 'short'}
+          disabled={disabled}
+          label={t('judge.short')}
+          onPress={() => void pay('short')}
+          testID="judge-short"
+        />
         <Muted>{t('judge.worthless')}</Muted>
         {error ? (
           <Banner testID="judge-error" tone="danger">
@@ -308,8 +381,14 @@ const useStyles = makeStyles((c) => ({
   meta: { gap: space.xs },
   metaText: { ...type.caption, color: c.onDeepMuted },
   paper: { backgroundColor: c.paper, flex: 1 },
-  qrBand: { marginHorizontal: -space.lg, overflow: 'hidden', paddingVertical: space.xl },
-  qrTile: { alignItems: 'center', alignSelf: 'center', backgroundColor: c.qrTile, borderRadius: radius.qr, padding: space.xl },
+  qrBand: { marginHorizontal: -space.lg, overflow: 'hidden', paddingVertical: space.lg },
+  qrTile: {
+    alignItems: 'center',
+    alignSelf: 'center',
+    backgroundColor: c.qrTile,
+    borderRadius: radius.qr,
+    padding: space.xl,
+  },
   reference: { ...type.caption, color: c.onDeepMuted, fontFamily: fonts.mono },
   showHint: { ...type.bodyStrong, color: c.onDeep, textAlign: 'center' },
   standsIn: { ...type.caption, color: c.onDeepMuted, textAlign: 'center' },
@@ -317,8 +396,12 @@ const useStyles = makeStyles((c) => ({
   stepDotOn: { backgroundColor: c.onDeep, opacity: 1 },
   stepItem: { alignItems: 'center', flex: 1, gap: space.xs },
   stepLabel: { ...type.caption, color: c.onDeepMuted, textAlign: 'center' },
+  stepLabelLine: { flex: 1, textAlign: 'left' },
   stepLabelOn: { color: c.onDeep, fontFamily: fonts.semibold },
-  stepNow: { ...type.title, color: c.onDeep, textAlign: 'center' },
+  stepLine: { alignItems: 'center', flexDirection: 'row', gap: space.sm },
+  stepList: { gap: space.xs },
+  stepHead: { alignItems: 'center', flexDirection: 'row', gap: space.md },
+  stepNow: { ...type.title, color: c.onDeep, flex: 1 },
   stepRow: { flexDirection: 'row', gap: space.xs },
   steps: { gap: space.md },
   tokenName: { ...type.bodyStrong, color: c.onDeepMuted, textAlign: 'center' },
