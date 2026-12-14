@@ -7,11 +7,11 @@
 | App icon | `icon-512.png` | 512 × 512 |
 | Feature graphic | `feature-graphic-1200x600.png` | 1200 × 600 |
 | Screenshot 1: Today | `screenshots/1-today.png` | 1080 × 2400 |
-| Screenshot 2: Check a deal (Spanish, the target audience's language) | `screenshots/2-check-a-deal.png` | 1080 × 2400 |
+| Screenshot 2: Check a deal | `screenshots/2-check-a-deal.png` | 1080 × 2400 |
 | Screenshot 3: Witness QR | `screenshots/3-witness-qr.png` | 1080 × 2400 |
 | Screenshot 4: Judge mode | `screenshots/4-judge-mode.png` | 1080 × 2400 |
 
-Screenshots 3 and 4 were taken on the debug build and show the floating developer-menu gear in the top right. Retake them on the release APK before submitting.
+All four screenshots were taken on the signed release APK (no developer menu), during the clean-install run on 2026-12-13.
 
 ## Name
 
