@@ -7,45 +7,52 @@
 
 # Testigo
 
-Testigo ("witness") is a native Android app for the Solana Seeker that acts as a witness for person to person dollar deals in Latin America.
+Testigo ("witness") is a native Android app for the Solana Seeker that protects people who trade dollars person to person in Latin America. It tells you whether a USDT rate is fair from live CoinGecko data, then watches Solana while you get paid and calls out fake tokens and short payments before you hand over cash.
 
-> Status: hackathon build on **Solana devnet**. Test tokens are worthless. Everything under [Built](#built-during-the-hackathon-from-dec-1-2026) was run on an emulator; planned work is under [Not built yet](#not-built-yet).
-
-## What is Testigo
-
-In Argentina and Bolivia people buy and sell USDT and USDC with strangers on WhatsApp or face to face, and they get hurt by bad rates, fake "USDT" tokens (same name and logo, different mint) and short payments. Testigo tells you whether a rate is fair using CoinGecko market data, then watches the chain while you get paid and calls out fake tokens and short amounts before you hand over cash.
+> Status: hackathon build on **Solana devnet**. Test tokens are worthless. Everything under [Built](#built-during-the-hackathon-from-dec-1-2026) was run on an Android emulator; planned work is under [Not built yet](#not-built-yet).
 
 <p>
-  <img src="docs/evidence/m1-today-ars-en.png" width="200" alt="Today: fair dollar range for ARS">
-  <img src="docs/evidence/m3-check-to-witness-es.png" width="200" alt="Check a deal: too good to be true, witness this deal">
-  <img src="docs/evidence/m3-release-verdict-real-en.png" width="200" alt="Witness verdict: Real dollars">
-  <img src="docs/evidence/m3-release-verdict-fake-en.png" width="200" alt="Witness verdict: Fake token, with the impostor report">
+  <img src="docs/dapp-store/screenshots/2-check-a-deal.png" width="200" alt="Check a deal: too good to be true">
+  <img src="docs/dapp-store/screenshots/3-witness-qr.png" width="200" alt="Witness: Solana Pay request waiting for payment">
+  <img src="docs/dapp-store/screenshots/5-fake-token.png" width="200" alt="Fake token: expected and received mints compared, not tracked by CoinGecko">
+  <img src="docs/dapp-store/screenshots/7-receipt.png" width="200" alt="Receipt: both signatures verified, anchored on Solana">
 </p>
 
 ## Judge it in a few minutes
 
-Each full run spends 1.8 worthless devnet USDC from the shared demo payer: 1 for the honest buyer and 0.8 for the short payment (the fake token costs nothing). Please use 1 so the faucet supply lasts for every judge.
+1. **Install** `testigo-1.1.0.apk` from the [GitHub release](https://github.com/EstebanAnez/testigo/releases) on an Android phone or emulator. Testigo needs a Mobile Wallet Adapter wallet: on an emulator, install Solana Mobile's Fake Wallet with `npx solana-mobile@latest device install fakewallet`.
+2. **Open** Testigo. **Today** shows the fair USDT range in ARS from live CoinGecko data.
+3. **Check a deal:** tap the example "Vendo 1000 usdt a 1.420, solo hoy", or share any chat message to Testigo from Android's share sheet. The verdict is *Too good to be true*.
+4. **Connect:** open the **Witness** tab and tap **Connect with Seeker**, then approve in the wallet. Judge mode (on by default on devnet) adds 0.02 devnet SOL for fees the first time.
+5. **The three judge buttons:** keep the amount at 1 and tap **Show payment QR**, then **Simulate the payer** below the QR:
+   - **Simulate honest buyer** → *Real dollars*;
+   - **Simulate scammer (fake USDT)** → *Fake token*; open **Why?** to see the mint comparison;
+   - **Simulate short payment** → *Short amount*, with expected and received.
 
-Run on 2026-12-13 (at 5 USDC, the default then) from a clean install of the release APK on a wiped emulator, against the hosted proxy. Times are from installing the APK, driven by a script that took a screenshot after every step:
+   Each request is paid once: tap **New request** (or go back) before the next button.
+6. **The Receipt:** after *Real dollars*, tap **Create a signed receipt**. Sign with your wallet, ask the demo counterparty to sign, then **Anchor the hash**: the receipt's hash lands in a devnet memo you can open in Solana Explorer.
+
+Each full run spends 1.8 worthless devnet USDC from the shared demo wallet (1 for the honest buyer, 0.8 for the short payment; the scammer case costs nothing). Please keep the amount at 1 so the supply lasts for every judge.
+
+**Measured** on 2026-12-14 with the v1.1.0 release APK on a wiped Android 16 emulator (Pixel 8 profile) against the hosted proxy:
 
 | Step | Result | Time |
 | --- | --- | --- |
-| 1–2. Install, open | Today with live CoinGecko data | 15 s |
-| 3. Check a deal example | *Too good to be true* | 36 s |
-| 4. Connect wallet | connected, "Added 0.02 devnet SOL" | 87 s |
-| 5. Honest buyer | *Real dollars ✓*, 5 USDC, finalized | under 15 s after the tap |
-| 6. Short payment, then scammer | *Short amount ⚠️* (5 expected, 4 received); *Fake token ⛔* with the impostor report | under 15 s after each tap |
-| 7. Receipt | both signatures verified on the phone, memo anchored and finalized, share sheet opens | about 1 min |
+| Install and first open | Today with live CoinGecko prices | 9 s from starting the install (3 s of it installing) |
+| Later cold starts | Today with live prices | 4 to 9 s (median about 5 s over 9 starts) |
+| Share an offer from a chat | *Too good to be true* | at once |
+| Simulate honest buyer | *Real dollars* | 4.6 s after the tap |
+| Simulate short payment | *Short amount* | 5.2 s after the tap |
+| Simulate scammer | *Fake token* with the mint comparison | under 10 s after the tap |
+| Receipt memo, normal-speed approvals | *Anchored on Solana*, finalized, same hash in Explorer | about 25 s |
 
-Screenshots: [`docs/evidence/m3-release-*`](docs/evidence).
+Wallet approvals can be slow: connect and signing were tested with 30 s (and up to 84 s) before tapping Approve, after switching to another app, and with the screen locked for 30 s. If a wallet step still drops, Testigo retries it once by itself, then shows **Try again** and keeps the deal. One known limit: the memo transaction expires about 35 s after Testigo builds it (devnet blockhash lifetime), so if both wallet prompts together take longer than that, tap **Try again** once.
 
-1. Install `testigo-1.0.0.apk` from the GitHub release on an Android phone or emulator that has a Mobile Wallet Adapter wallet. On an emulator, install Solana Mobile's Fake Wallet with `npx solana-mobile@latest device install fakewallet`.
-2. Open Testigo. **Today** shows the fair USDT range in ARS from live CoinGecko data.
-3. Open **Check a deal** and tap the example "Vendo 1000 usdt a 1.420, solo hoy". The verdict is *Too good to be true*.
-4. Open the **Witness** tab and connect the wallet. Judge mode, on by default on devnet, adds devnet SOL for fees on first connect.
-5. Enter 1 and tap **Show payment QR**. Below the QR, tap **Simulate honest buyer**. The verdict is *Real dollars ✓*.
-6. Go back, make a new request and tap **Simulate scammer (fake USDT)**. The verdict is *Fake token ⛔*, with the impostor report. Make one more request and tap **Simulate short payment**. The verdict is *Short amount ⚠️*, showing the expected and received amounts.
-7. After *Real dollars ✓*, tap **Create a signed receipt**. You sign the deal hash, the demo counterparty adds its signature, the hash is anchored on devnet, and you can share the receipt.
+## What to look for
+
+- **The address mismatch:** on *Fake token*, the expected USDT mint (verified by CoinGecko) and the received mint are shown side by side, with every differing group highlighted. The token's name says "Tether USD"; only the mint tells the truth.
+- **The verdicts** come from the chain, not from the payer's screen: Testigo finds the payment by its Solana Pay reference and checks mint, owner, amount and confirmation.
+- **The onchain receipt:** both signatures are verified on the phone, and the hash is anchored in a devnet memo (`testigo-receipt-v1:<hash>`) that anyone can check in Explorer.
 
 ## How CoinGecko API is used
 
@@ -74,6 +81,7 @@ Market responses are cached for 60 seconds and token reports for 10 minutes. `/t
   - Testigo finds the payment with `getSignaturesForAddress(reference)`, polling with backoff.
   - It then checks the mint, destination owner, amount and confirmation from the parsed transaction, for both Token and Token-2022.
 - **Memo anchoring:** the Receipt's SHA-256 hash goes into a devnet memo transaction (`testigo-receipt-v1:<hash>`) signed and sent by the user's wallet. Verified on devnet: the finalized memo carries the same hash as the screen.
+- **Slow wallet approvals:** each Mobile Wallet Adapter handoff runs under a short Android foreground service (a local Expo module, `app/modules/wallet-handoff`), so Android does not freeze Testigo and drop the wallet session while the wallet is in front. A dropped connect or signMessage is retried once automatically; the memo is rebuilt with a fresh blockhash and sent once more.
 
 ## Setup
 
@@ -130,6 +138,8 @@ All code in this repository was written during the hackathon. Verified on an And
   - *Short amount ⚠️* with expected, received and missing amounts (`m3-release-verdict-short-en.png`).
 - **Auto-funding:** a newly connected wallet gets 0.02 devnet SOL once, for fees (`m3-release-autofund-en.png`).
 - **Receipt:** after *Real dollars*, you sign the deal's SHA-256 hash with your wallet, the demo counterparty cosigns, both signatures are verified on the phone, the hash is anchored in a devnet memo and the receipt can be shared as text (`m3-release-receipt-anchored-en.png`, `m3-receipt-share-en.png`). If the network drops while confirming, the memo is kept and a **Check again** button appears.
+- **Share from a chat:** selecting an offer in a chat and sharing it opens Check a deal with the text filled in and the verdict shown (tested from Chrome's share sheet).
+- **Judge mode resilience:** `/health` and `/demo/info` report the demo wallet's devnet SOL and USDC, read once per 30 s however many judges ask (checked live on the local proxy, where 40 parallel requests all answered 200; the hosted proxy needs a redeploy to show it). The proxy and the app retry a devnet request on a second public endpoint (`devnet.rpcpool.com`) when the first one fails at the HTTP level, such as a rate limit (covered by tests; `devnet.rpcpool.com` was checked by hand for every method Testigo uses). The judge sheet shows a plain warning when the demo wallet runs low; this warning is covered by proxy tests but was not yet seen in the app, because it needs the updated proxy deployed.
 - **Hosted proxy:** `https://testigo-proxy.vercel.app`, used by release builds.
 - **Judge mode backend:** `/demo/fund`, `/demo/pay` and `/demo/cosign`. They refuse to run unless the RPC's genesis hash is devnet. They also enforce:
   - at most 50 tokens and 0.02 SOL;
@@ -138,8 +148,8 @@ All code in this repository was written during the hackathon. Verified on an And
   - strict zod validation;
   - the payer secret is never logged or returned (tested).
 - **Spanish and English** throughout. The app follows the device language and remembers the ES/EN toggle.
-- **Branding:** new app icon, store icon and feature graphic. The developer screen exists in debug builds only.
-- **Quality:** strict TypeScript, 203 app tests and 64 proxy tests. The tests cover the offer parser, verdicts, the Solana Pay URL, transfer classification against a real devnet transaction, receipt hashing and the judge guards. CI runs typecheck, lint and tests.
+- **Branding (v1.1.0):** the brand kit in [`docs/testigo-brand-kit/`](docs/testigo-brand-kit) is used for the app icon, the Android adaptive and themed icon, the splash and the dApp Store icon and banner. The animated mark (`HalvesMark`) joins on the splash handoff and on *Real dollars* and *Fair*, misses on *Fake token* and *Too good*, stops short on *Short amount* and *Expensive*, and breathes while Witness watches the chain, with haptics; with reduced motion it only cross-fades. Illustrations sit on the verdicts, the Witness intro and waiting state, the Receipt, and the Today loading, offline and empty states (each with a retry button). Screenshots: [`docs/evidence/brand/`](docs/evidence/brand). The developer screen exists in debug builds only.
+- **Quality:** strict TypeScript, 229 app tests and 73 proxy tests. The tests cover the offer parser, verdicts, the Solana Pay URL, transfer classification against a real devnet transaction, receipt hashing and the judge guards. CI runs typecheck, lint and tests.
 
 ## Not built yet
 
@@ -147,6 +157,7 @@ All code in this repository was written during the hackathon. Verified on an And
 - **A real Seeker device:** everything was tested on an emulator with Fake Wallet, not on a Seeker.
 - **`.skr` names and the Seeker Genesis Token badge:** not built and not tested.
 - **Mainnet:** the mainnet USDT and USDC mints are configured, but Testigo runs on devnet only.
+- **Onboarding, a receipts history and an image share card:** the brand kit has art for them, but the app has none of these screens yet; receipts are shared as text.
 
 ## License
 

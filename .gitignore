@@ -54,3 +54,6 @@ app/.claude/
 
 # Local contributor notes (kept on the maintainer machine only)
 CLAUDE.md
+
+# Raw demo video clips and stills (large, not committed)
+/docs/video-clips/
