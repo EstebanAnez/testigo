@@ -229,7 +229,7 @@ function StatusSteps({ step, createdAt, attempts, lastError }: { step: number; c
   const seconds = Math.floor((left % 60_000) / 1000)
   return (
     <View accessibilityLiveRegion="polite" style={styles.steps} testID="witness-waiting">
-      <Illustration name="waiting" size={96} />
+      <Illustration name="waiting" scheme="dark" size={96} />
       <Text style={styles.stepNow} testID="witness-step">
         {t(STEP_KEYS[step]!)}
       </Text>

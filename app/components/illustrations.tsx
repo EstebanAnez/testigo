@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import Svg, { Circle, Ellipse, G, Path, Polygon, Rect } from 'react-native-svg'
-import { useTheme, type Palette } from '@/constants/theme'
+import { palettes, useTheme, type Palette, type Scheme } from '@/constants/theme'
 import type { HalvesState } from '@/features/brand/halves-motion'
 import { HalvesMark, LEFT_HALF, RIGHT_HALF } from './halves-mark'
 
@@ -45,8 +45,22 @@ export interface IllustrationMotion {
   waitForPlay?: boolean
 }
 
-export function Illustration({ name, size, motion, testID }: { name: IllustrationName; size: number; motion?: IllustrationMotion; testID?: string }) {
-  const { c } = useTheme()
+/** `scheme` forces one palette, e.g. dark art on the always-dark Witness screen. */
+export function Illustration({
+  name,
+  size,
+  motion,
+  scheme,
+  testID,
+}: {
+  name: IllustrationName
+  size: number
+  motion?: IllustrationMotion
+  scheme?: Scheme
+  testID?: string
+}) {
+  const theme = useTheme()
+  const c = scheme ? palettes[scheme] : theme.c
   const k = size / 240
   const halves = HALVES_ART[name]
   const layers = LAYERS[name](c)
@@ -64,6 +78,7 @@ export function Illustration({ name, size, motion, testID }: { name: Illustratio
       {halves ? (
         <View style={[styles.mark, { left: (halves.cx - 256 * MARK_SCALE) * k, top: (halves.cy - 268 * MARK_SCALE) * k }]}>
           <HalvesMark
+            colors={{ left: c.markLeft, right: c.markRight }}
             haptics={motion?.haptics}
             onSettled={motion?.onSettled}
             playKey={motion?.playKey}
