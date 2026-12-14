@@ -1,59 +1,61 @@
 # Waiting for Esteban
 
-Things only you can do, in order. Each has exact clicks. Checked live on 2026-12-13 after the clean-install smoke test.
+Things only you can do, in the order to do them. Checked live on 2026-12-14 at the end of the overnight session.
 
 | Item | Status when checked |
 | --- | --- |
-| Devnet SOL for the payer | **Done**: 9.95 SOL |
-| Devnet USDC for the payer | You are topping it up; a full judge run now costs 1.8 USDC |
-| Impostor mint | **Done**: `H3Jtr6FCnQCrMKqAKJTSK4YWTSLk757i2Co42LSEZyec`, committed in `proxy/src/demo/config.ts` |
-| Proxy on Vercel | **Done**: `https://testigo-proxy.vercel.app/health` returns `keyConfigured: true`, `demoConfigured: true`; `/demo/info` shows the impostor mint |
-| GitHub release `v1.0.0` | **Draft**, not published |
+| Demo wallet devnet SOL | 9.85 SOL: fine for hundreds of judges |
+| Demo wallet devnet USDC | **1.9 USDC: low.** One more full judge run fits; top up first (step 2) |
+| Proxy on Vercel | Running the **previous** version: `/health` does not show the balances yet (step 1) |
+| GitHub release `v1.1.0` | **Draft**, not published (step 3). `v1.0.0` is also still a draft |
 
-## 1. Top up devnet USDC before judging (repeat every couple of hours while judges test)
+## 1. Deploy the proxy update (2 minutes)
 
-Each judge run spends 1.8 devnet USDC (1 for the honest buyer, 0.8 for the short payment; the fake token is free), so 20 USDC covers about 11 judges. A judge who types a larger amount spends more (the cap is 50).
-
-1. Open https://faucet.circle.com.
-2. Choose **USDC** and network **Solana Devnet**.
-3. Address: `3ZPcyyc13G3gUyRbJgFhiLEecAWR7Z9hgk64Thbn3bBy`
-4. Click **Send 20 USDC**. One request per 2 hours.
-
-SOL is fine: each judge uses about 0.03 SOL, so 9.95 SOL covers more than 300 judges.
-
-## 2. Optional: set DEMO_IMPOSTOR_MINT on Vercel
-
-Not needed: the mint is committed in `proxy/src/demo/config.ts` and production already serves it. Only if you want the env var to override it, in a VS Code terminal:
+Tonight's proxy changes (balances in `/health`, the low-balance flag, the devnet RPC fallback) are pushed to `main` and CI is green, but this Vercel project does not deploy on push, and the deploy command was not run without you. In a VS Code terminal:
 
 ```powershell
 cd proxy
-npx vercel env add DEMO_IMPOSTOR_MINT production
-```
-
-When it asks for the value, paste `H3Jtr6FCnQCrMKqAKJTSK4YWTSLk757i2Co42LSEZyec` (public, not secret). If it asks whether the value is sensitive, answer No. Then redeploy:
-
-```powershell
 npx vercel deploy --prod --yes
 ```
+
+Then open https://testigo-proxy.vercel.app/health. `data.payer` should show `sol`, `usdc` and `low`. Until this is done, the app's low-balance warning cannot appear (the app reads it from the proxy).
+
+## 2. Top up devnet USDC (repeat while judges test)
+
+Follow [docs/JUDGE_MODE_OPS.md](JUDGE_MODE_OPS.md), step 2: https://faucet.circle.com → **USDC** → **Solana Devnet** → address `3ZPcyyc13G3gUyRbJgFhiLEecAWR7Z9hgk64Thbn3bBy` → **Send**. Each judge run spends 1.8 USDC.
+
+Right after step 1, while the wallet is still under 3 USDC, is the one moment to see the low-balance warning: open Witness → Show payment QR → Simulate the payer. The sheet should show "The demo wallet is running low on devnet funds…". It was not seen on screen tonight.
 
 ## 3. Review and publish the GitHub release
 
 1. Open https://github.com/EstebanAnez/testigo/releases.
-2. Open the draft **Testigo v1.0.0**, read the notes, check that `testigo-1.0.0.apk` is attached.
-3. Click **Publish release**. After that, the README's install step works for judges.
+2. Open the draft **Testigo v1.1.0**, read the notes, check that `testigo-1.1.0.apk` is attached.
+3. Click **Publish release**. The README's install step points judges there.
+4. Optionally delete the old **v1.0.0** draft (three-dot menu → Delete), so judges see one release.
 
-## 4. Only if you want the Solana dApp Store listing (not needed for the hackathon)
+## 4. Decide: durable nonce for the receipt memo (optional)
 
-Listing assets are ready in `docs/dapp-store/` (screenshots retaken on the release build). Publishing needs things only you can create:
+The memo transaction expires about 35 s after Testigo builds it (devnet blockhash lifetime). Fake Wallet asks twice (authorize, then send), so a judge who waits more than about 35 s across both prompts gets "Try again" (the deal is kept, and the retry lands). A durable nonce would remove the limit, but needs a nonce account and either an extra approval or the proxy as nonce authority: roughly half a day of work and a new risk two days before judging. Recommendation: leave it, the README states the limit.
 
-1. A publisher keypair you generate yourself, so its seed phrase never passes through a session: `solana-keygen new --outfile $HOME\.config\solana\publisher.json` (needs the Solana CLI installed globally, which needs your OK).
+## 5. Decide: the brand kit SVG and the pre-commit hook
+
+`docs/testigo-brand-kit/logo/testigo-mark-light.svg` is not committed: the hook flags a base58-shaped string inside its embedded content-credentials metadata. Options: strip the `<metadata>` block from the file, or let the hook skip `<metadata>` in SVGs. Either is fine; the app does not use the file.
+
+## 6. Record the demo video
+
+Raw clips and stills are in `docs/video-clips/` (not committed); the list with durations is in `docs/video-clips/README.md`. The submission draft is `docs/SUBMISSION.md`: add the video link there.
+
+## 7. Only if you want the Solana dApp Store listing (not needed for the hackathon)
+
+Listing assets are ready in `docs/dapp-store/` (seven screenshots in story order). Publishing needs things only you can create:
+
+1. A publisher keypair you generate yourself: `solana-keygen new --silent --outfile $HOME\.config\solana\publisher.json` (needs the Solana CLI installed globally, which needs your OK).
 2. Register at https://publish.solanamobile.com with that wallet, fund it with about 0.2 mainnet SOL (real money), create the listing for package `com.estebananez.testigo` and mint the App NFT.
 3. Create an API key under **Dashboard → Settings → API keys**.
 4. A privacy policy URL.
 
 ## Done earlier
 
-- VS Code fully restarted (PATH).
 - Release signing key backed up (`%USERPROFILE%\.testigo-keys`).
-- Demo payer funded with devnet SOL and USDC.
+- Demo wallet funded with devnet SOL; impostor mint created and committed.
 - Proxy deployed to Vercel with `COINGECKO_API_KEY` and `DEMO_PAYER_SECRET` as production secrets.

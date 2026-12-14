@@ -199,3 +199,13 @@ Status 2026-12-13: payer created; scripts written and typechecked; the mint, tra
   - Debug builds need `cmake.dir` (CMake 3.31.6) back in `app/android/local.properties` after a prebuild.
   - 211 app tests. Payer left with 7.3 devnet USDC.
   - **Next:** logo, app icon, splash and store banner from Esteban's SVGs, then rebuild the release APK and retake the store screenshots.
+- 2026-12-14, brand kit v1.1 and overnight judge-proofing (release v1.1.0, versionCode 2):
+  - Brand kit in the app (icons, splash, HalvesMark states, illustrations, ribbon); evidence in `docs/evidence/brand/`.
+  - Wallet handoffs: cause of "Connection lost" found (Android froze Testigo as a cached app while the wallet was open, killing the MWA socket). Fixed with a short foreground service per wallet call (`app/modules/wallet-handoff`), one automatic retry, a fresh `confirmed` blockhash for the memo, and "Try again" that keeps the deal. Verified: connect after 30 s and 84 s, signMessage after 30 s on Home and with the screen locked, release build connect and signMessage after 30 s. Limit: the memo expires about 35 s after it is built, so two 30 s waits end in "Try again" (verified on release; the retry then landed).
+  - Payment request layout: status text clear of the mark and the gesture bar, steps stack vertically at large font or narrow width; checked at 1080×2400 and at 360×640 dp with font scale 2.0, EN and ES.
+  - Speed: the Today requests start at app launch and time out after 8 s. Cold start to live prices measured 4.2 to 8.7 s on both the old and the new release, so the change did not move the number on this emulator; the 29 s seen earlier counted the install. Clean install to live prices: 9 s.
+  - Judge mode: `/health` and `/demo/info` report payer SOL, USDC and `low`; devnet RPC fallback to `devnet.rpcpool.com` in proxy and app; 40 parallel requests 200 on the local proxy; `docs/JUDGE_MODE_OPS.md`. The hosted proxy still runs the previous version (deploy not run; WAITING 1).
+  - Clean-install run on the release APK (Spanish): Real dollars 4.6 s, Short amount 5.2 s, Fake token under 10 s after the tap, Receipt signed, cosigned and anchored (memo finalized, hash matches). Video clips and stills in `docs/video-clips/` (gitignored); seven store screenshots in story order.
+  - README top rewritten for judges; `docs/SUBMISSION.md`; 229 app tests, 73 proxy tests. Payer left with 9.85 SOL and 1.9 devnet USDC (low).
+  - Not done: `.skr` names (skipped: items 1 to 7 not all green).
+  - **Next:** WAITING 1 to 3 (deploy the proxy, top up USDC, publish v1.1.0), then the demo video.
