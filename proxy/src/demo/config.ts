@@ -9,7 +9,7 @@ export const DEVNET_USDC_MINT = '4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU'
 
 /**
  * The worthless "Tether USD" impostor (Token-2022), created by scripts/create-impostor-mint.ts.
- * DEMO_IMPOSTOR_MINT overrides it; empty until the mint exists.
+ * DEMO_IMPOSTOR_MINT overrides it.
  */
 export const DEVNET_IMPOSTOR_MINT = 'H3Jtr6FCnQCrMKqAKJTSK4YWTSLk757i2Co42LSEZyec'
 

@@ -145,3 +145,9 @@ One entry per decision: what was decided, the options considered, and why. Newes
 
 - **Decision:** the Witness amount defaults to 5 USDC. The impostor "Tether USD" mint (`H3Jtr6FCnQCrMKqAKJTSK4YWTSLk757i2Co42LSEZyec`, Token-2022) is committed in `proxy/src/demo/config.ts`; `DEMO_IMPOSTOR_MINT` can still override it.
 - **Why:** each full judge run costs 9 test USDC (5 honest + 4 short), and the Circle faucet hands out 20 at a time. The mint address is public, so committing it means a redeploy is enough and no Vercel setting can drift from the code.
+
+## 2026-12-13: Judge path heading and timings
+
+- **Decision:** rename "Judge in 60 seconds" to "Judge it in a few minutes" and show the times measured on the clean-install run.
+- **Options:** keep the 60-second heading; shorten the path (skip Check a deal or the wallet step) to fit 60 s; state the measured times.
+- **Why:** the measured run took 87 s just to install, check a deal and connect a wallet, so a 60-second claim would be false. Each verdict appears within 15 s of the tap, which is the part that matters for judging.

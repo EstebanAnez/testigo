@@ -1,5 +1,18 @@
 # Milestone 3 report: 2026-12-13
 
+## Update, same day: release session
+
+The payer was funded (10 SOL, 20 USDC from the Circle faucet) and the proxy is live on Vercel, so everything that was blocked below has now run:
+
+- **Impostor mint** created: `H3Jtr6FCnQCrMKqAKJTSK4YWTSLk757i2Co42LSEZyec` (Token-2022 "Tether USD", worthless), committed in `proxy/src/demo/config.ts` and served by production `/demo/info`.
+- **Judge amount** defaults to 5 USDC, so one full judge run (honest 5 + short 4) costs 9 devnet USDC.
+- **Release APK** (`assembleRelease`, arm64-v8a and x86_64, 81.5 MB) signed `CN=Testigo`, bundle points at `https://testigo-proxy.vercel.app` and has no `10.0.2.2`.
+- **Clean-install smoke test** on a wiped emulator with Fake Wallet, release APK, hosted proxy: Today live at 15 s, Check a deal verdict at 36 s, wallet connected and auto-funded at 87 s; then *Real dollars ✓*, *Short amount ⚠️* (5 expected, 4 received) and *Fake token ⛔* with the full impostor report, each under 15 s after the tap; Receipt with both signatures verified, memo anchored and finalized on devnet (hash checked against the screen), share sheet. Evidence: `m3-release-*.png`.
+- **Fixes from the live runs:** memo confirmation now retries through network blips and offers **Check again**; receipt network errors are plain; market cap shows `$171.8B` instead of the full number (Hermes ignores compact notation).
+- **Store screenshots** retaken on the release build. **GitHub release** `v1.0.0` drafted, not published.
+
+The table below is the state before this update.
+
 Milestone 3 session: Witness, judge mode, Receipt and release prep. Checked on the `testigo_pixel` emulator (debug build, local proxy on port 8787) or by the test suites. Screenshots are in [`docs/evidence/`](evidence) (`m3-*`). Manual steps are in [`docs/WAITING_FOR_ESTEBAN.md`](WAITING_FOR_ESTEBAN.md).
 
 ## In one paragraph
@@ -143,6 +156,6 @@ Testigo opens on a clear "fair dollar rate" screen for ARS (or BRL, MXN, CLP, EU
 
 ## Top 3 risks
 
-1. **No devnet funds yet.** The public faucet is closed, so every on-chain step (memo, impostor token, witness, judge mode) depends on Esteban funding the payer by hand. Milestone 3 is the core of the pitch.
-2. **Vercel not deployed.** Until it is, an installed APK has no live data (release builds block cleartext to the local proxy), so the "Judge in 60 seconds" path cannot start.
+1. **Demo payer USDC runs out.** After the smoke test the payer has 10.1 devnet USDC, enough for one more full judge run. The Circle faucet gives 20 USDC per request every 2 hours; top it up before judging starts.
+2. **Hosted proxy is a single point of failure.** Release builds depend on `testigo-proxy.vercel.app` for prices and judge mode; if it is down, Today shows an error with Retry.
 3. **Build fragility on Windows.** Each native build takes 10 to 15 minutes, `expo prebuild` removes `local.properties` (the CMake fix must be re-added), and RN 0.88.0 vs Expo's 0.88.1 forces source builds. A clean machine needs the README setup note.

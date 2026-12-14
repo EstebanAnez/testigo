@@ -2,7 +2,7 @@
 
 Testigo ("witness") is a native Android app for the Solana Seeker that acts as a witness for person to person dollar deals in Latin America.
 
-> Status: hackathon build on **Solana devnet**. Test tokens are worthless. This README separates what was verified on a device from what is written and unit-tested but still waiting for devnet funds (see [Not built yet](#not-built-yet)).
+> Status: hackathon build on **Solana devnet**. Test tokens are worthless. Everything under [Built](#built-during-the-hackathon-from-dec-1-2026) was run on an emulator; planned work is under [Not built yet](#not-built-yet).
 
 ## What is Testigo
 
@@ -11,13 +11,24 @@ In Argentina and Bolivia people buy and sell USDT and USDC with strangers on Wha
 <p>
   <img src="docs/evidence/m1-today-ars-en.png" width="200" alt="Today: fair dollar range for ARS">
   <img src="docs/evidence/m3-check-to-witness-es.png" width="200" alt="Check a deal: too good to be true, witness this deal">
-  <img src="docs/evidence/m3-qr-en.png" width="200" alt="Witness: Solana Pay request as a QR code">
-  <img src="docs/evidence/m3-judge-panel-en.png" width="200" alt="Judge mode: simulate the payer">
+  <img src="docs/evidence/m3-release-verdict-real-en.png" width="200" alt="Witness verdict: Real dollars">
+  <img src="docs/evidence/m3-release-verdict-fake-en.png" width="200" alt="Witness verdict: Fake token, with the impostor report">
 </p>
 
-## Judge in 60 seconds
+## Judge it in a few minutes
 
-> **Not available yet.** This path needs the hosted proxy on Vercel and a funded devnet demo payer, and both are pending. The release APK will be attached to the GitHub release once the full path has been run from a clean install. Until then, steps 4 to 7 stop with "The demo wallet is out of devnet funds".
+Run on 2026-12-13 from a clean install of the release APK on a wiped emulator, against the hosted proxy. Times are from installing the APK, driven by a script that took a screenshot after every step:
+
+| Step | Result | Time |
+| --- | --- | --- |
+| 1–2. Install, open | Today with live CoinGecko data | 15 s |
+| 3. Check a deal example | *Too good to be true* | 36 s |
+| 4. Connect wallet | connected, "Added 0.02 devnet SOL" | 87 s |
+| 5. Honest buyer | *Real dollars ✓*, 5 USDC, finalized | under 15 s after the tap |
+| 6. Short payment, then scammer | *Short amount ⚠️* (5 expected, 4 received); *Fake token ⛔* with the impostor report | under 15 s after each tap |
+| 7. Receipt | both signatures verified on the phone, memo anchored and finalized, share sheet opens | about 1 min |
+
+Screenshots: [`docs/evidence/m3-release-*`](docs/evidence).
 
 1. Install `testigo-1.0.0.apk` from the GitHub release on an Android phone or emulator that has a Mobile Wallet Adapter wallet. On an emulator, install Solana Mobile's Fake Wallet with `npx solana-mobile@latest device install fakewallet`.
 2. Open Testigo. **Today** shows the fair USDT range in ARS from live CoinGecko data.
@@ -53,7 +64,7 @@ Market responses are cached for 60 seconds and token reports for 10 minutes. `/t
   - The app draws it as a QR code. Verified: the on-screen QR decodes to the full request.
   - Testigo finds the payment with `getSignaturesForAddress(reference)`, polling with backoff.
   - It then checks the mint, destination owner, amount and confirmation from the parsed transaction, for both Token and Token-2022.
-- **Memo anchoring:** the Receipt's SHA-256 hash goes into a devnet memo transaction signed by the user. Written, but waiting for devnet funds to run.
+- **Memo anchoring:** the Receipt's SHA-256 hash goes into a devnet memo transaction (`testigo-receipt-v1:<hash>`) signed and sent by the user's wallet. Verified on devnet: the finalized memo carries the same hash as the screen.
 
 ## Setup
 
@@ -79,7 +90,7 @@ npm test
 - **Judge mode** on the proxy needs:
   - `DEMO_PAYER_SECRET`, from `scripts/create-demo-payer.ts`;
   - a payer funded with devnet SOL and Circle devnet USDC;
-  - `DEMO_IMPOSTOR_MINT`, from `scripts/create-impostor-mint.ts`.
+  - optionally `DEMO_IMPOSTOR_MINT`, from `scripts/create-impostor-mint.ts`; without it the devnet impostor mint in `proxy/src/demo/config.ts` is used.
 
   Without them, the demo endpoints answer with a clear error and the rest of the app works.
 - **Windows:** the native build can fail with `ninja: error: mkdir(...)` because the path is too long. To fix it:
@@ -88,7 +99,7 @@ npm test
 
 ## Built during the hackathon (from Dec 1, 2026)
 
-All code in this repository was written during the hackathon. Verified on an Android 16 emulator (Pixel 8 profile) with live CoinGecko data through the local proxy; screenshots are in [`docs/evidence/`](docs/evidence).
+All code in this repository was written during the hackathon. Verified on an Android 16 emulator (Pixel 8 profile) with live CoinGecko data, on debug builds through the local proxy and on the release APK through the hosted proxy; screenshots are in [`docs/evidence/`](docs/evidence).
 
 - **Today:** the fair range for USDT or USDC in ARS, BRL, MXN, CLP or EUR. It also shows:
   - the CoinGecko price and its 24 h change;
@@ -104,6 +115,13 @@ All code in this repository was written during the hackathon. Verified on an And
   - It watches the chain with a countdown, and the request expires after 15 minutes.
   - **Verify a transaction signature** reads a pasted signature from devnet and judges it (`m3-verify-signature-en.png`).
 - **Judge mode panel:** a banner, plus three buttons on the QR screen that ask the proxy's demo payer to pay that exact request. The buttons are disabled above the 50-token cap. Errors are shown in plain words (`m3-judge-panel-en.png`).
+- **Live verdicts** on devnet, from the demo payer's real transfers:
+  - *Real dollars ✓* (`m3-release-verdict-real-en.png`);
+  - *Fake token ⛔* with the impostor report: what you received (name on chain, token program, mint, "Not tracked by CoinGecko") next to CoinGecko-verified USDT (price, market cap, volume, holders, mainnet mint) and a labeled mainnet lookalike sample (`m3-release-verdict-fake-en.png`, `m3-impostor-report-en.png`);
+  - *Short amount ⚠️* with expected, received and missing amounts (`m3-release-verdict-short-en.png`).
+- **Auto-funding:** a newly connected wallet gets 0.02 devnet SOL once, for fees (`m3-release-autofund-en.png`).
+- **Receipt:** after *Real dollars*, you sign the deal's SHA-256 hash with your wallet, the demo counterparty cosigns, both signatures are verified on the phone, the hash is anchored in a devnet memo and the receipt can be shared as text (`m3-release-receipt-anchored-en.png`, `m3-receipt-share-en.png`). If the network drops while confirming, the memo is kept and a **Check again** button appears.
+- **Hosted proxy:** `https://testigo-proxy.vercel.app`, used by release builds.
 - **Judge mode backend:** `/demo/fund`, `/demo/pay` and `/demo/cosign`. They refuse to run unless the RPC's genesis hash is devnet. They also enforce:
   - at most 50 tokens and 0.02 SOL;
   - one funding per wallet;
@@ -112,16 +130,12 @@ All code in this repository was written during the hackathon. Verified on an And
   - the payer secret is never logged or returned (tested).
 - **Spanish and English** throughout. The app follows the device language and remembers the ES/EN toggle.
 - **Branding:** new app icon, store icon and feature graphic. The developer screen exists in debug builds only.
-- **Quality:** strict TypeScript, 199 app tests and 64 proxy tests. The tests cover the offer parser, verdicts, the Solana Pay URL, transfer classification against a real devnet transaction, receipt hashing and the judge guards. CI runs typecheck, lint and tests.
+- **Quality:** strict TypeScript, 203 app tests and 64 proxy tests. The tests cover the offer parser, verdicts, the Solana Pay URL, transfer classification against a real devnet transaction, receipt hashing and the judge guards. CI runs typecheck, lint and tests.
 
 ## Not built yet
 
-- **Written and unit-tested, not yet run end to end.** These are blocked on devnet funds for the demo payer, because the public faucet is closed:
-  - the three live verdicts (Real dollars, Fake token with the impostor report on screen, Short amount);
-  - auto-funding a new wallet;
-  - the Receipt flow: sign the hash, demo counterparty signature, devnet memo anchor, share.
-- **Hosted proxy** on Vercel, and therefore live data in an installed release APK.
-- **Release and store:** the published release APK, the timed "Judge in 60 seconds" run, and the dApp Store submission. The listing is drafted in [`docs/dapp-store/`](docs/dapp-store).
+- **dApp Store submission:** the listing and screenshots are ready in [`docs/dapp-store/`](docs/dapp-store), but nothing has been submitted.
+- **A real Seeker device:** everything was tested on an emulator with Fake Wallet, not on a Seeker.
 - **`.skr` names and the Seeker Genesis Token badge:** not built and not tested.
 - **Mainnet:** the mainnet USDT and USDC mints are configured, but Testigo runs on devnet only.
 
