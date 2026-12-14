@@ -171,6 +171,7 @@ export function WitnessResultView({
   if (verdict.kind === 'real') {
     block = (
       <VerdictBlock
+        art="real-dollars"
         sentence={t('witness.realSentence', { amount: tokenAmount(verdict.received, token.decimals, locale), symbol: token.symbol })}
         testID="verdict-real"
         tone="verified"
@@ -191,6 +192,7 @@ export function WitnessResultView({
     const missing = tokenAmount(verdict.missing, token.decimals, locale)
     block = (
       <VerdictBlock
+        art="short-amount"
         sentence={t('witness.shortSentence', { expected, missing, received, symbol: token.symbol })}
         testID="verdict-short"
         tone="caution"
@@ -215,6 +217,7 @@ export function WitnessResultView({
     const name = identity.data?.name ?? null
     block = (
       <VerdictBlock
+        art="fake-token"
         feedbackKey={`fake:${result.signature}`}
         sentence={name ? t('witness.fakeSentence', { asset, name }) : t('witness.fakeSentenceUnnamed', { asset })}
         testID="verdict-fake"

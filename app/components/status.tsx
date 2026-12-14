@@ -1,9 +1,11 @@
-import * as Haptics from 'expo-haptics'
 import { ChevronDown, ChevronUp, CircleCheck, OctagonX, TriangleAlert } from 'lucide-react-native'
-import { PropsWithChildren, ReactNode, useEffect, useRef, useState } from 'react'
+import { PropsWithChildren, ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { AccessibilityInfo, Animated, Easing, Pressable, Text, View } from 'react-native'
 import { makeStyles, radius, space, statusColors, TOUCH, type, useTheme, type StatusTone } from '@/constants/theme'
+import { HALVES_MOTION } from '@/features/brand/halves-motion'
 import { hapticPattern } from '@/features/feedback/haptic-pattern'
+import { playHaptics } from '@/features/feedback/play-haptics'
+import { Illustration, type IllustrationName } from './illustrations'
 import { usePreferences } from '@/features/preferences/preferences-provider'
 
 /**
@@ -17,43 +19,70 @@ export function StatusIcon({ tone, size = 24, color }: { tone: StatusTone; size?
   return <OctagonX {...props} />
 }
 
-async function playHaptics(tone: StatusTone) {
-  for (const step of hapticPattern(tone)) {
-    if (step.delayMs) await new Promise((resolve) => setTimeout(resolve, step.delayMs))
-    await Haptics.impactAsync(step.style === 'heavy' ? Haptics.ImpactFeedbackStyle.Heavy : Haptics.ImpactFeedbackStyle.Light).catch(() => {})
-  }
-}
-
 /**
- * Entrance (200 ms scale and fade) and haptics for a verdict. They run when `feedbackKey` changes and
- * stays put for `settleMs`, so a verdict that flickers while the user types does not buzz each time.
- * Reduce motion skips the animation; haptics still play.
+ * Entrance for a verdict. It runs when `feedbackKey` changes and stays put for `settleMs`, so a verdict
+ * that flickers while the user types does not buzz each time. With art, the halves move first (and play
+ * the haptic); the text fades and scales in 200 ms after they settle. Without art, the haptic plays here.
+ * Reduce motion: a 150 ms cross-fade only; haptics stay.
  */
-function useVerdictEntrance(tone: StatusTone, feedbackKey: string, settleMs: number) {
-  const [progress] = useState(() => new Animated.Value(1))
-  const [scale] = useState(() => progress.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }))
+function useVerdictEntrance(tone: StatusTone, feedbackKey: string, settleMs: number, hasArt: boolean) {
+  const [opacity] = useState(() => new Animated.Value(0))
+  const [grow] = useState(() => new Animated.Value(0))
+  const [scale] = useState(() => grow.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }))
+  const [playKey, setPlayKey] = useState<string | undefined>(undefined)
   const played = useRef<string | null>(null)
+  const reduceRef = useRef(false)
+  const textShown = useRef<string | null>(null)
+
+  const showText = useCallback(
+    (key: string) => {
+      if (textShown.current === key) return
+      textShown.current = key
+      if (reduceRef.current) {
+        grow.setValue(1)
+        Animated.timing(opacity, { duration: HALVES_MOTION.reducedFadeMs, toValue: 1, useNativeDriver: true }).start()
+        return
+      }
+      Animated.parallel([
+        Animated.timing(opacity, { duration: HALVES_MOTION.textMs, easing: Easing.out(Easing.cubic), toValue: 1, useNativeDriver: true }),
+        Animated.timing(grow, { duration: HALVES_MOTION.textMs, easing: Easing.out(Easing.cubic), toValue: 1, useNativeDriver: true }),
+      ]).start()
+    },
+    [grow, opacity],
+  )
+
   useEffect(() => {
     if (played.current === feedbackKey) return
     let cancelled = false
+    let fallback: ReturnType<typeof setTimeout> | undefined
     const timer = setTimeout(async () => {
       played.current = feedbackKey
-      const reduceMotion = await AccessibilityInfo.isReduceMotionEnabled().catch(() => false)
+      reduceRef.current = await AccessibilityInfo.isReduceMotionEnabled().catch(() => false)
       if (cancelled) return
-      if (!reduceMotion) {
-        progress.setValue(0)
-        Animated.timing(progress, { duration: 200, easing: Easing.out(Easing.cubic), toValue: 1, useNativeDriver: true }).start()
+      opacity.setValue(0)
+      grow.setValue(0)
+      if (hasArt) {
+        setPlayKey(feedbackKey)
+        // If the halves never report settling (unmounted, dropped frame), show the text anyway.
+        fallback = setTimeout(() => showText(feedbackKey), HALVES_MOTION.joinMs + 400)
+      } else {
+        showText(feedbackKey)
+        void playHaptics(hapticPattern(tone))
       }
-      void playHaptics(tone)
     }, settleMs)
     return () => {
       cancelled = true
       clearTimeout(timer)
+      if (fallback) clearTimeout(fallback)
     }
-  }, [feedbackKey, tone, settleMs, progress])
+  }, [feedbackKey, tone, settleMs, hasArt, opacity, grow, showText])
+
   return {
-    opacity: progress,
-    transform: [{ scale }],
+    onArtSettled: () => {
+      if (playKey) showText(playKey)
+    },
+    playKey,
+    style: { opacity, transform: [{ scale }] },
   }
 }
 
@@ -70,6 +99,8 @@ export function VerdictBlock({
   feedbackKey,
   settleMs = 0,
   defaultOpen = false,
+  art,
+  artSize = 160,
 }: {
   tone: StatusTone
   word: string
@@ -80,20 +111,25 @@ export function VerdictBlock({
   feedbackKey?: string
   settleMs?: number
   defaultOpen?: boolean
+  /** Spot illustration above the block; its halves move before the text enters. */
+  art?: IllustrationName
+  /** 160 on full screens, 96 inline. */
+  artSize?: number
 }) {
   const styles = useStyles()
   const { c } = useTheme()
   const { t } = usePreferences()
   const colors = statusColors(c, tone)
   const [open, setOpen] = useState(defaultOpen)
-  const entrance = useVerdictEntrance(tone, feedbackKey ?? `${tone}:${word}`, settleMs)
+  const entrance = useVerdictEntrance(tone, feedbackKey ?? `${tone}:${word}`, settleMs, Boolean(art))
 
   return (
     <View style={styles.wrap}>
+      {art ? <Illustration motion={{ onSettled: entrance.onArtSettled, playKey: entrance.playKey, waitForPlay: true }} name={art} size={artSize} /> : null}
       <Animated.View
         accessibilityLiveRegion="polite"
         accessible={false}
-        style={[styles.block, { backgroundColor: colors.fill }, entrance]}
+        style={[styles.block, { backgroundColor: colors.fill }, entrance.style]}
         testID={testID}
       >
         <View accessibilityRole="header" accessible style={styles.head}>

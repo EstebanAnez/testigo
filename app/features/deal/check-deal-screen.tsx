@@ -17,7 +17,7 @@ import type { CoinMarket } from '@/features/market/market-summary'
 import { RateCard } from '@/features/market/rate-card'
 import { useMarket } from '@/features/market/use-market'
 import { usePreferences } from '@/features/preferences/preferences-provider'
-import { formatPercent, formatRate, formatRateCompact, formatSignedPercent, formatTotal, formatUsd, type AppLocale } from '@/utils/format'
+import { formatPercent, formatRateCompact, formatSignedPercent, formatTotal, formatUsd, type AppLocale } from '@/utils/format'
 
 const EXAMPLES = ['Vendo 500 usdt a 1.560', 'Compro 200 USDC, pago 1745 c/u', 'Vendo 1000 usdt a 1.420, solo hoy']
 
@@ -233,6 +233,8 @@ function NumberField({
   )
 }
 
+/** Brand kit: Fair uses real-dollars, Expensive short-amount, Too good fake-token. */
+const VERDICT_ART = { expensive: 'short-amount', fair: 'real-dollars', 'too-good': 'fake-token' } as const
 const VERDICT_TONE: Record<'fair' | 'expensive' | 'too-good', StatusTone> = { expensive: 'caution', fair: 'verified', 'too-good': 'danger' }
 
 function VerdictSection({
@@ -285,6 +287,8 @@ function VerdictSection({
   return (
     <>
       <VerdictBlock
+        art={VERDICT_ART[verdict]}
+        artSize={96}
         feedbackKey={verdict}
         sentence={sentence}
         settleMs={400}

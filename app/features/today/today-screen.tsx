@@ -94,18 +94,18 @@ function MarketBody({ asset, coin, market }: { asset: Asset; coin: CoinMarket; m
   const { fiat, t } = usePreferences()
   const retry = <SecondaryButton label={t('state.retry')} onPress={market.refetch} testID="retry" />
 
-  if (market.loading) return <StateView kind="loading" title={t('state.loading')} />
+  if (market.loading) return <StateView illustration="fair-price" kind="loading" title={t('state.loading')} />
   if (!market.hasData && market.problem) {
     if (market.problem.kind === 'offline') {
-      return <StateView action={retry} body={t('state.offlineBody')} kind="offline" title={t('state.offlineTitle')} />
+      return <StateView action={retry} illustration="offline" kind="offline" title={t('state.offlineTitle')} />
     }
     if (market.problem.kind === 'empty') {
-      return <StateView body={t('state.emptyBody')} kind="empty" title={t('state.emptyTitle', { fiat })} />
+      return <StateView action={retry} illustration="fair-price" kind="empty" title={t('state.emptyTitle', { fiat })} />
     }
     return <StateView action={retry} body={t('state.errorBody', { code: market.problem.code })} kind="error" title={t('state.errorTitle')} />
   }
   if (!coin.band) {
-    return <StateView body={t('state.emptyBody')} kind="empty" title={t('state.emptyTitle', { fiat: `${asset}/${fiat}` })} />
+    return <StateView action={retry} illustration="fair-price" kind="empty" title={t('state.emptyTitle', { fiat: `${asset}/${fiat}` })} />
   }
 
   return (

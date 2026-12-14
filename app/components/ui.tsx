@@ -1,6 +1,7 @@
 import { PropsWithChildren, ReactNode } from 'react'
 import { ActivityIndicator, Pressable, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native'
 import { layout, makeStyles, PRIMARY_HEIGHT, radius, space, TOUCH, type, useTheme } from '@/constants/theme'
+import { Illustration, type IllustrationName } from './illustrations'
 
 export function Card({ children, style, testID }: PropsWithChildren<{ style?: StyleProp<ViewStyle>; testID?: string }>) {
   const styles = useStyles()
@@ -181,17 +182,20 @@ export function StateView({
   title,
   body,
   action,
+  illustration,
 }: {
   kind: 'loading' | 'error' | 'offline' | 'empty'
   title: string
   body?: string
   action?: ReactNode
+  /** Brand kit empty states: illustration (96 in a card) + one-line headline + one next-step button. */
+  illustration?: IllustrationName
 }) {
   const styles = useStyles()
   const { c } = useTheme()
   return (
     <Card style={styles.state} testID={`state-${kind}`}>
-      {kind === 'loading' ? <ActivityIndicator color={c.brand} size="large" /> : null}
+      {illustration ? <Illustration name={illustration} size={96} /> : kind === 'loading' ? <ActivityIndicator color={c.brand} size="large" /> : null}
       <Text style={styles.stateTitle}>{title}</Text>
       {body ? <Text style={styles.stateBody}>{body}</Text> : null}
       {action}

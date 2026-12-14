@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { ScrollView, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Address } from '@/components/address'
+import { Illustration } from '@/components/illustrations'
 import { useSeekerWallet } from '@/components/seeker-wallet-provider'
 import { Banner, Body, Card, Label, Muted, PrimaryButton, screenContent, SecondaryButton, Segmented, Title } from '@/components/ui'
 import { fonts, makeStyles, radius, space, TOUCH, type, useTheme } from '@/constants/theme'
@@ -54,7 +55,10 @@ export function WitnessTabScreen() {
     <SafeAreaView edges={['top']} style={styles.screen}>
       <ScrollView contentContainerStyle={screenContent} keyboardShouldPersistTaps="handled">
         <Title>{t('witness.tabTitle')}</Title>
-        <Body>{t('witness.tabIntro')}</Body>
+        <View style={styles.intro} testID="witness-intro">
+          <Illustration name="witness-qr" size={96} />
+          <Body style={styles.introText}>{t('witness.tabIntro')}</Body>
+        </View>
         <JudgeBanner />
 
         {!account ? (
@@ -147,6 +151,8 @@ export function WitnessTabScreen() {
 }
 
 const useStyles = makeStyles((c) => ({
+  intro: { alignItems: 'center', flexDirection: 'row', gap: space.md },
+  introText: { flex: 1 },
   actions: { alignItems: 'center', flexDirection: 'row', gap: space.md },
   error: { ...type.label, color: c.danger },
   heading: { ...type.bodyStrong, color: c.ink },

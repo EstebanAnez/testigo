@@ -4,7 +4,9 @@ import { useKeepAwake } from 'expo-keep-awake'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect, useMemo, useState } from 'react'
 import { ScrollView, Text, useWindowDimensions, View } from 'react-native'
+import { Illustration } from '@/components/illustrations'
 import { QrCode } from '@/components/qr-code'
+import { RibbonPattern } from '@/components/ribbon-pattern'
 import { useSeekerWallet } from '@/components/seeker-wallet-provider'
 import { Sheet } from '@/components/sheet'
 import { Banner, Body, Card, Muted, PrimaryButton, screenContent, SecondaryButton } from '@/components/ui'
@@ -103,6 +105,18 @@ export function WitnessRequestScreen() {
     />
   )
 
+  // Set both ways: after a result, "New request" comes back here and must restore the deep header.
+  const deepHeader = (
+    <Stack.Screen
+      options={{
+        contentStyle: { backgroundColor: c.deep },
+        headerStyle: { backgroundColor: c.deep },
+        headerTintColor: c.onDeep,
+        headerTitleStyle: { color: c.onDeep, fontFamily: fonts.bold, fontSize: 20 },
+      }}
+    />
+  )
+
   if (!account) {
     return (
       <ScrollView contentContainerStyle={screenContent} style={styles.paper}>
@@ -143,6 +157,7 @@ export function WitnessRequestScreen() {
   const step = state.phase === 'found' ? 2 : 0
   return (
     <ScrollView contentContainerStyle={[screenContent, styles.deepContent]} style={styles.deep}>
+      {deepHeader}
       <KeepAwake />
       <StatusBar style="light" />
       <JudgeBanner onDeep />
@@ -157,8 +172,11 @@ export function WitnessRequestScreen() {
           </Text>
         ) : null}
       </View>
-      <View style={styles.qrTile} testID="witness-qr-card">
-        <QrCode size={qrSize} testID="witness-qr" value={url} />
+      <View style={styles.qrBand}>
+        <RibbonPattern onDeep />
+        <View style={styles.qrTile} testID="witness-qr-card">
+          <QrCode size={qrSize} testID="witness-qr" value={url} />
+        </View>
       </View>
       <Text style={styles.showHint}>{t('witness.showToOther')}</Text>
 
@@ -211,6 +229,7 @@ function StatusSteps({ step, createdAt, attempts, lastError }: { step: number; c
   const seconds = Math.floor((left % 60_000) / 1000)
   return (
     <View accessibilityLiveRegion="polite" style={styles.steps} testID="witness-waiting">
+      <Illustration name="waiting" size={96} />
       <Text style={styles.stepNow} testID="witness-step">
         {t(STEP_KEYS[step]!)}
       </Text>
@@ -289,6 +308,7 @@ const useStyles = makeStyles((c) => ({
   meta: { gap: space.xs },
   metaText: { ...type.caption, color: c.onDeepMuted },
   paper: { backgroundColor: c.paper, flex: 1 },
+  qrBand: { marginHorizontal: -space.lg, overflow: 'hidden', paddingVertical: space.xl },
   qrTile: { alignItems: 'center', alignSelf: 'center', backgroundColor: c.qrTile, borderRadius: radius.qr, padding: space.xl },
   reference: { ...type.caption, color: c.onDeepMuted, fontFamily: fonts.mono },
   showHint: { ...type.bodyStrong, color: c.onDeep, textAlign: 'center' },

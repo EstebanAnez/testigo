@@ -5,6 +5,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useMemo, useState } from 'react'
 import { ScrollView, Share, Text, View } from 'react-native'
 import { Address } from '@/components/address'
+import { Illustration } from '@/components/illustrations'
+import { RibbonPattern } from '@/components/ribbon-pattern'
 import { useSeekerWallet } from '@/components/seeker-wallet-provider'
 import { StatusLine } from '@/components/status'
 import { Banner, Body, Card, Label, Muted, PrimaryButton, screenContent, SecondaryButton, Title } from '@/components/ui'
@@ -17,7 +19,14 @@ import { explorerTxUrl, waitForConfirmation } from '@/utils/devnet'
 import { formatError } from '@/utils/format-error'
 import { demoApi } from '@/utils/proxy-client'
 import { extractMessageSignature, verifyMessageSignature } from '@/utils/verify-signed-message'
-import { canonicalJson, receiptMemo, receiptMessage, receiptShareText, sha256Hex, type DealRecord } from './receipt-core'
+import {
+  canonicalJson,
+  receiptMemo,
+  receiptMessage,
+  receiptShareText,
+  sha256Hex,
+  type DealRecord,
+} from './receipt-core'
 
 interface SignatureProof {
   signer: string
@@ -52,12 +61,20 @@ export function ReceiptScreen() {
       side: 'buy',
       timestamp: payment.confirmedAt,
       token: payment.token.symbol,
-      totals: { fiat: rate !== null ? Math.round(Number(payment.amount) * rate * 100) / 100 : null, tokens: payment.amount },
+      totals: {
+        fiat: rate !== null ? Math.round(Number(payment.amount) * rate * 100) / 100 : null,
+        tokens: payment.amount,
+      },
       txSignature: payment.signature,
     }
   }, [payment])
   const json = deal ? canonicalJson(deal) : null
-  const hash = useQuery({ enabled: Boolean(json), queryFn: () => sha256Hex(json!), queryKey: ['receipt-hash', json], staleTime: Infinity })
+  const hash = useQuery({
+    enabled: Boolean(json),
+    queryFn: () => sha256Hex(json!),
+    queryKey: ['receipt-hash', json],
+    staleTime: Infinity,
+  })
 
   if (!payment || !deal || !json) {
     return (
@@ -90,7 +107,12 @@ export function ReceiptScreen() {
       const signed = await wallet.signMessages(message)
       const signature = extractMessageSignature(message, signed)
       const verified = await verifyMessageSignature(wallet.account.address, message, signature)
-      setUserProof({ label: t('receipt.you'), signature: getBase58Decoder().decode(signature), signer: wallet.account.address, verified })
+      setUserProof({
+        label: t('receipt.you'),
+        signature: getBase58Decoder().decode(signature),
+        signer: wallet.account.address,
+        verified,
+      })
     })
 
   const cosign = () =>
@@ -98,8 +120,17 @@ export function ReceiptScreen() {
       if (!message || !hex) return
       const result = await demoApi.cosign(hex)
       if (result.message !== receiptMessage(hex)) throw new Error('The counterparty signed a different message')
-      const verified = await verifyMessageSignature(address(result.signer), message, getBase58Encoder().encode(result.signature) as Uint8Array)
-      setCounterparty({ label: t('receipt.demoCounterparty'), signature: result.signature, signer: result.signer, verified })
+      const verified = await verifyMessageSignature(
+        address(result.signer),
+        message,
+        getBase58Encoder().encode(result.signature) as Uint8Array,
+      )
+      setCounterparty({
+        label: t('receipt.demoCounterparty'),
+        signature: result.signature,
+        signer: result.signer,
+        verified,
+      })
     })
 
   const anchor = () =>
@@ -128,7 +159,9 @@ export function ReceiptScreen() {
   const share = () =>
     Share.share({
       message: receiptShareText({
-        counterparty: counterparty ? { label: counterparty.label, signature: counterparty.signature, signer: counterparty.signer } : null,
+        counterparty: counterparty
+          ? { label: counterparty.label, signature: counterparty.signature, signer: counterparty.signer }
+          : null,
         deal,
         explorerUrl: explorerTxUrl,
         hash: hex ?? '',
@@ -139,67 +172,105 @@ export function ReceiptScreen() {
     })
 
   return (
-    <ScrollView contentContainerStyle={screenContent} style={styles.screen}>
-      <JudgeBanner />
-      <Card testID="receipt-deal">
-        <Title>{t('receipt.title')}</Title>
-        <Text style={styles.big}>
-          {formatDecimalString(deal.amount, locale)} {deal.token}
-        </Text>
-        {deal.rate !== null && deal.currency ? <Muted style={type.numeric}>{t('receipt.rate', { currency: deal.currency, rate: deal.rate })}</Muted> : null}
-        <Row label={t('receipt.recipient')}>
-          <Address short value={deal.recipientWallet} />
-        </Row>
-        <Row label={t('receipt.sender')}>{deal.senderWallet ? <Address short value={deal.senderWallet} /> : <Body>—</Body>}</Row>
-        <ExternalLink label={t('receipt.payment')} url={explorerTxUrl(deal.txSignature)} />
-        <Label>SHA-256</Label>
-        <Mono testID="receipt-hash">{hex ?? '…'}</Mono>
-        <Muted>{t('receipt.hashHelp')}</Muted>
-      </Card>
+    <View style={styles.screen}>
+      <RibbonPattern />
+      <ScrollView contentContainerStyle={screenContent} style={styles.scroll}>
+        <JudgeBanner />
+        <Illustration name="receipt" size={160} testID="receipt-illustration" />
+        <Card testID="receipt-deal">
+          <Title>{t('receipt.title')}</Title>
+          <Text style={styles.big}>
+            {formatDecimalString(deal.amount, locale)} {deal.token}
+          </Text>
+          {deal.rate !== null && deal.currency ? (
+            <Muted style={type.numeric}>{t('receipt.rate', { currency: deal.currency, rate: deal.rate })}</Muted>
+          ) : null}
+          <Row label={t('receipt.recipient')}>
+            <Address short value={deal.recipientWallet} />
+          </Row>
+          <Row label={t('receipt.sender')}>
+            {deal.senderWallet ? <Address short value={deal.senderWallet} /> : <Body>—</Body>}
+          </Row>
+          <ExternalLink label={t('receipt.payment')} url={explorerTxUrl(deal.txSignature)} />
+          <Label>SHA-256</Label>
+          <Mono testID="receipt-hash">{hex ?? '…'}</Mono>
+          <Muted>{t('receipt.hashHelp')}</Muted>
+        </Card>
 
-      <Card testID="receipt-signatures">
-        <Text style={styles.heading}>{t('receipt.signaturesTitle')}</Text>
-        <Proof missing={t('receipt.youMissing')} proof={userProof} />
-        {!userProof ? (
-          <PrimaryButton busy={busy === 'sign'} disabled={!message} label={t('receipt.sign')} onPress={() => void signAsUser()} testID="receipt-sign" />
-        ) : null}
-        {judgeMode ? (
-          <>
-            <Proof missing={t('receipt.counterpartyMissing')} proof={counterparty} />
-            {userProof && !counterparty ? (
-              <PrimaryButton busy={busy === 'cosign'} label={t('receipt.cosign')} onPress={() => void cosign()} testID="receipt-cosign" />
-            ) : null}
-          </>
-        ) : (
-          <Muted>{t('receipt.counterpartyOutside')}</Muted>
-        )}
-      </Card>
+        <Card testID="receipt-signatures">
+          <Text style={styles.heading}>{t('receipt.signaturesTitle')}</Text>
+          <Proof missing={t('receipt.youMissing')} proof={userProof} />
+          {!userProof ? (
+            <PrimaryButton
+              busy={busy === 'sign'}
+              disabled={!message}
+              label={t('receipt.sign')}
+              onPress={() => void signAsUser()}
+              testID="receipt-sign"
+            />
+          ) : null}
+          {judgeMode ? (
+            <>
+              <Proof missing={t('receipt.counterpartyMissing')} proof={counterparty} />
+              {userProof && !counterparty ? (
+                <PrimaryButton
+                  busy={busy === 'cosign'}
+                  label={t('receipt.cosign')}
+                  onPress={() => void cosign()}
+                  testID="receipt-cosign"
+                />
+              ) : null}
+            </>
+          ) : (
+            <Muted>{t('receipt.counterpartyOutside')}</Muted>
+          )}
+        </Card>
 
-      <Card testID="receipt-anchor">
-        <Text style={styles.heading}>{t('receipt.anchorTitle')}</Text>
-        <Body>{t('receipt.anchorBody')}</Body>
-        {memo ? (
-          <>
-            {memo.confirmed ? (
-              <StatusLine testID="receipt-anchored" tone="verified">
-                {t('receipt.anchored')}
-              </StatusLine>
-            ) : (
-              <Muted testID="receipt-anchored">{t('receipt.anchoring')}</Muted>
-            )}
-            <ExternalLink label={t('receipt.memoLink')} testID="receipt-memo-link" url={explorerTxUrl(memo.signature)} />
-            {!memo.confirmed && busy !== 'anchor' ? (
-              <SecondaryButton label={t('receipt.recheck')} onPress={() => void recheckMemo()} testID="receipt-recheck" />
-            ) : null}
-          </>
-        ) : (
-          <PrimaryButton busy={busy === 'anchor'} disabled={!userProof || !hex} label={t('receipt.anchor')} onPress={() => void anchor()} testID="receipt-anchor-button" />
-        )}
-      </Card>
+        <Card testID="receipt-anchor">
+          <Text style={styles.heading}>{t('receipt.anchorTitle')}</Text>
+          <Body>{t('receipt.anchorBody')}</Body>
+          {memo ? (
+            <>
+              {memo.confirmed ? (
+                <StatusLine testID="receipt-anchored" tone="verified">
+                  {t('receipt.anchored')}
+                </StatusLine>
+              ) : (
+                <Muted testID="receipt-anchored">{t('receipt.anchoring')}</Muted>
+              )}
+              <ExternalLink
+                label={t('receipt.memoLink')}
+                testID="receipt-memo-link"
+                url={explorerTxUrl(memo.signature)}
+              />
+              {!memo.confirmed && busy !== 'anchor' ? (
+                <SecondaryButton
+                  label={t('receipt.recheck')}
+                  onPress={() => void recheckMemo()}
+                  testID="receipt-recheck"
+                />
+              ) : null}
+            </>
+          ) : (
+            <PrimaryButton
+              busy={busy === 'anchor'}
+              disabled={!userProof || !hex}
+              label={t('receipt.anchor')}
+              onPress={() => void anchor()}
+              testID="receipt-anchor-button"
+            />
+          )}
+        </Card>
 
-      {error ? <Banner tone="danger">{error}</Banner> : null}
-      <SecondaryButton disabled={!userProof} label={t('receipt.share')} onPress={() => void share()} testID="receipt-share" />
-    </ScrollView>
+        {error ? <Banner tone="danger">{error}</Banner> : null}
+        <SecondaryButton
+          disabled={!userProof}
+          label={t('receipt.share')}
+          onPress={() => void share()}
+          testID="receipt-share"
+        />
+      </ScrollView>
+    </View>
   )
 }
 
@@ -234,4 +305,5 @@ const useStyles = makeStyles((c) => ({
   proof: { gap: space.sm },
   row: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, justifyContent: 'space-between' },
   screen: { backgroundColor: c.paper, flex: 1 },
+  scroll: { flex: 1 },
 }))

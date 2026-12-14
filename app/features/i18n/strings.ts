@@ -39,13 +39,11 @@ const en = {
   'today.language': 'Language',
 
   'state.loading': 'Getting prices…',
-  'state.offlineTitle': 'You are offline',
-  'state.offlineBody': 'Connect to the internet to see live prices.',
+  'state.offlineTitle': 'No internet, so prices can’t load.',
   'state.errorTitle': 'Prices are not available',
   'state.errorBody': 'The price service did not answer ({code}). Try again in a moment.',
   'state.retry': 'Try again',
-  'state.emptyTitle': 'No price for {fiat}',
-  'state.emptyBody': 'CoinGecko has no price for this currency right now.',
+  'state.emptyTitle': 'CoinGecko has no {fiat} price right now.',
   'state.stale': 'Showing the last prices we got. Refreshing failed.',
 
   'check.title': 'Check a deal',
@@ -303,13 +301,11 @@ const es: Strings = {
   'today.language': 'Idioma',
 
   'state.loading': 'Buscando precios…',
-  'state.offlineTitle': 'Sin conexión',
-  'state.offlineBody': 'Con conexión a internet se ven los precios en vivo.',
+  'state.offlineTitle': 'Sin internet no se pueden cargar los precios.',
   'state.errorTitle': 'No hay precios disponibles',
   'state.errorBody': 'El servicio de precios no respondió ({code}). Vuelve a intentarlo en un momento.',
   'state.retry': 'Reintentar',
-  'state.emptyTitle': 'Sin precio para {fiat}',
-  'state.emptyBody': 'CoinGecko no tiene precio para esta moneda ahora.',
+  'state.emptyTitle': 'CoinGecko no tiene precio para {fiat} ahora.',
   'state.stale': 'Se muestran los últimos precios recibidos. No se pudo actualizar.',
 
   'check.title': 'Revisar oferta',
