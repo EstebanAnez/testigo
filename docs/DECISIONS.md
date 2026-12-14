@@ -169,3 +169,52 @@ One entry per decision: what was decided, the options considered, and why. Newes
 - **Decision:** "Expensive" and "Too good to be true" sentences quote the gap to the CoinGecko anchor price (the "fair price"), rounded to whole percent. Fake token compares the received mint with CoinGecko's mainnet USDT mint, with a note that devnet uses a stand-in. "Nothing arrived" and "check failed" use the caution status, not danger. In the judge sheet only the honest payer is a primary button. Every differing group of four characters is highlighted in the address comparison. Haptics wait 400 ms on Check a deal so typing does not buzz on every keystroke.
 - **Options:** quoting the gap to the band edge (smaller, harder to explain); danger for every non-real result; highlighting only the first differing group.
 - **Why:** one number people can check against the rate card. Danger is reserved for "do not hand anything over". The spec says the safe choice is the big button.
+
+## 2026-12-14: Brand kit v1.1 in the app
+
+- **Decision:** icon, adaptive icon (#2346E8 background, monochrome layer) and splash come straight from `docs/testigo-brand-kit/logo/`, unedited. The nine illustrations are inline react-native-svg components (`app/components/illustrations.tsx`) with their colors in the theme file, including a dark set; the four built from the halves (real-dollars, fake-token, short-amount, waiting) draw them with `HalvesMark`, so the art is what moves. `HalvesMark` uses Reanimated (already in the template). The ribbon pattern is used only behind the Witness QR frame and on the Receipt.
+- **Options:** `react-native-svg-transformer` to import the SVG files; static illustrations next to a separate animated mark; the Animated API.
+- **Why:** inline components need no new dependency and can follow the theme. Making the halves inside the illustration move avoids two marks on one screen. The kit asks for Reanimated when the template has it.
+
+## 2026-12-14: Halves motion details
+
+- **Decision:** Join slides both halves in from 1.5× the waiting gap with a 240 ms spring. Miss: the right half lands 8 px past its seat (overlapping the left half) with the coral copy behind. Short: the right half uses the short-stem path from `short-amount.svg` and stops at its seat without the spring. Waiting: ±22/240 of the art apart, breathing 6 px, 1.2 s loop. Verdict text enters 200 ms after the halves settle; a fallback shows it if they never report. Reduce motion: 150 ms cross-fades, no breathing, haptics kept. Verdict art is 160 px on the Witness verdict screens and the Receipt, 96 px on Check a deal (shares the screen with the offer) and in cards. Expensive uses short-amount and Too good uses fake-token, as the kit's table says. "Nothing arrived" and "check failed" have no art (not in the kit's table).
+- **Options:** reading "overshoots" as staying to the right of the seat; a visible gap for "stops short".
+- **Why:** each end frame matches the kit's still illustration for that state; the kit's motion notes are about how they get there.
+
+## 2026-12-14: Screens the kit names that the app does not have
+
+- **Decision:** no onboarding and no receipts history were built for this pass, so `no-deals` is unused and `fair-price` / `witness-qr` appear only on Today (loading and empty) and the Witness intro. The Receipt share is plain text, so the receipt illustration is in the Receipt header only.
+- **Options:** build two onboarding screens and a stored history list the day before the deadline.
+- **Why:** onboarding would add steps to the timed judge path, and a history list is a new feature with storage, not branding. Both are listed for Esteban to decide.
+
+## 2026-12-14: Brand kit SVG with a key-shaped string
+
+- **Decision:** `docs/testigo-brand-kit/logo/testigo-mark-light.svg` is not committed for now. The pre-commit hook flags an 86-88 character base58-shaped run inside its embedded C2PA content-credentials block; the rest of the kit is committed. The app does not need the file (its two paths are in `halves-mark.tsx`), and the PNG of the same mark is committed.
+- **Options:** strip the content credentials from the file; skip `<metadata>` in SVGs in the hook; bypass the hook.
+- **Why:** bypassing is not allowed, and changing the hook or the kit's provenance data is Esteban's call.
+
+## 2026-12-14: Dark art on the deep payment request screen
+
+- **Decision:** the waiting illustration on the payment request screen always uses the dark palette (`Illustration scheme="dark"`), whatever the device theme.
+- **Options:** a new set of "on deep" colors; a lighter tint circle behind the light-theme art.
+- **Why:** that screen is always deep navy, and the light-theme right half is the same navy, so its crossbar corner vanished where it leaves the tint circle (seen on the release build). The dark palette was made for that background.
+
+## 2026-12-14: Wallet handoffs that survive a slow approval
+
+- **Decision:** a local native module (`app/modules/wallet-handoff`) runs an Android `shortService` foreground service for the length of each wallet interaction. Connect and signMessage retry once by themselves when the session drops; the memo transaction is rebuilt with a fresh `confirmed` blockhash and sent once more when the wallet cannot submit it. If the session drops during the memo, the Receipt first looks for the memo on chain (`getSignaturesForAddress`, memo field) and only retries when nothing landed. After that, the button reads "Try again" and the deal stays on screen.
+- **Cause found:** while the wallet was in front, Android froze Testigo as a cached app and destroyed its TCP sockets (logcat: `freezing <pid> com.estebananez.testigo`, then `Destroyed live tcp sockets`), which ended the Mobile Wallet Adapter websocket. The SDK reported `session-closed` ("Connection lost"). Separately, devnet now makes about 4.2 blocks per second, so a blockhash expires about 35 s after it is fetched.
+- **Options:** a longer association timeout (it only covers connecting, not the request); a durable nonce for the memo (no expiry at all, but needs a nonce account per wallet and an extra approval or proxy work); retrying the memo blindly (could anchor twice).
+- **Why:** the service keeps the process above the freezer cutoff with no permission prompt and stops by itself after 3 minutes. Verified on the emulator: connect approved after 84 s, signMessage after 63 s with a 30 s detour to the home screen, signMessage after 30 s with the screen locked, memo with two 30 s waits (expired once, then the automatic retry landed). Returning through the launcher icon instead of Recents still closes the wallet's screen (`singleTask`), which the retry covers.
+
+## 2026-12-14: Faster Today on a cold start
+
+- **Decision:** the three Today queries (rate, USDT tickers, USDC tickers) are prefetched at module load, before the first screen mounts, and every proxy GET times out after 8 s so a stalled request falls back to the cached or offline state instead of a long spinner.
+- **Options:** a separate proxy warm-up ping (the prefetch already is one); persisting the React Query cache to disk (shows old prices on the first frame, more code and a stale-data label to design).
+- **Why:** measured on the release build, cold start to live prices was already 3.4 to 4.1 s; the 29 s in the earlier run counted the APK install. Starting the requests during JS startup overlaps them with font and screen loading, at no cost.
+
+## 2026-12-14: Judge mode resilience
+
+- **Decision:** `/health` and `/demo/info` report the demo payer's SOL and USDC (cached 30 s, shared by concurrent requests, `null` when devnet cannot be read). The payer is "low" below 0.06 SOL or 3 USDC, and the judge sheet then shows a plain warning. The proxy and the app send devnet RPC requests to `api.devnet.solana.com` and repeat one on `devnet.rpcpool.com` only after an HTTP or network failure.
+- **Options:** OnFinality and Ankr public devnet endpoints (OnFinality rate-limited `getSignaturesForAddress` in a live test; Ankr and dRPC need keys); retrying on any error (would resend a transaction the cluster rejected); a paid RPC (costs money).
+- **Why:** `devnet.rpcpool.com` answered every method Testigo uses in a live test. JSON-RPC errors come back as normal responses, so only transport failures switch endpoints, and a resent signed transaction keeps its signature. 40 parallel requests across `/health`, `/rate`, `/tickers` and `/demo/info` all returned 200.
