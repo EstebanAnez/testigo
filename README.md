@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/testigo-brand-kit/logo/testigo-wordmark-dark.svg">
+    <img src="docs/testigo-brand-kit/logo/testigo-wordmark.svg" width="320" alt="Testigo">
+  </picture>
+</p>
+
 # Testigo
 
 Testigo ("witness") is a native Android app for the Solana Seeker that acts as a witness for person to person dollar deals in Latin America.

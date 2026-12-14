@@ -4,8 +4,8 @@
 
 | Asset | File | Size |
 | --- | --- | --- |
-| App icon | `icon-512.png` | 512 × 512 |
-| Feature graphic | `feature-graphic-1200x600.png` | 1200 × 600 |
+| App icon | `icon-512.png` (brand kit `logo/testigo-icon-square.png`, no transparency) | 512 × 512 |
+| Banner | `banner-1200x600.png` (brand kit `store/dapp-banner-1200x600.png`) | 1200 × 600 |
 | Screenshot 1: Today | `screenshots/1-today.png` | 1080 × 2400 |
 | Screenshot 2: Check a deal | `screenshots/2-check-a-deal.png` | 1080 × 2400 |
 | Screenshot 3: Witness QR | `screenshots/3-witness-qr.png` | 1080 × 2400 |
