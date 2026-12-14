@@ -1,23 +1,27 @@
 import { useQuery } from '@tanstack/react-query'
 import { PropsWithChildren, useState } from 'react'
-import { Linking, StyleSheet, Text, View } from 'react-native'
+import { Linking, Text, View } from 'react-native'
+import { Address, AddressCompare } from '@/components/address'
 import { CoinGeckoAttribution } from '@/components/coingecko-attribution'
 import { SafeSeekerConnectButton } from '@/components/safe-seeker-connect-button'
 import { useSeekerWallet } from '@/components/seeker-wallet-provider'
-import { Banner, Card, Label, Muted, PrimaryButton, SecondaryButton } from '@/components/ui'
-import { colors, font, radius, space } from '@/constants/theme'
+import { StatusLine, VerdictBlock } from '@/components/status'
+import { Banner, Body, Card, Label, Muted, Pill, PrimaryButton, SecondaryButton, TextLink } from '@/components/ui'
+import { makeStyles, space, type, useTheme } from '@/constants/theme'
 import { judgeErrorKey } from '@/features/judge/judge-errors'
 import { useJudge } from '@/features/judge/judge-provider'
 import { usePreferences } from '@/features/preferences/preferences-provider'
 import { explorerTxUrl } from '@/utils/devnet'
+import { formatDecimalString, type AppLocale } from '@/utils/format'
 import { formatError } from '@/utils/format-error'
-import type { AppLocale } from '@/utils/format'
 import { proxyApi } from '@/utils/proxy-client'
 import { ACTIVE_CLUSTER, coinIdFor, type RealToken, type WitnessAsset } from './cluster-config'
 import { readMintIdentity, type WatchResult } from './witness-chain'
 import { formatBaseUnits } from './witness-core'
 
+/** Hashes and signatures in mono (not grouped: they are not compared by eye like mints). */
 export function Mono({ children, testID }: PropsWithChildren<{ testID?: string }>) {
+  const styles = useStyles()
   return (
     <Text selectable style={styles.mono} testID={testID}>
       {children}
@@ -25,12 +29,8 @@ export function Mono({ children, testID }: PropsWithChildren<{ testID?: string }
   )
 }
 
-export function ExternalLink({ label, url, testID }: { label: string; url: string; testID?: string }) {
-  return (
-    <Text accessibilityRole="link" onPress={() => void Linking.openURL(url)} style={styles.link} testID={testID}>
-      {label}
-    </Text>
-  )
+export function ExternalLink({ label, url, testID, onDeep }: { label: string; url: string; testID?: string; onDeep?: boolean }) {
+  return <TextLink label={label} onDeep={onDeep} onPress={() => void Linking.openURL(url)} testID={testID} />
 }
 
 export function shortAddress(value: string) {
@@ -55,8 +55,15 @@ function count(value: number | null, locale: AppLocale) {
   return value === null ? '—' : new Intl.NumberFormat(locale === 'es' ? 'es-AR' : 'en-US').format(value)
 }
 
-/** Small banner shown while judge mode is on: devnet, worthless test tokens, and the auto-fund status. */
-export function JudgeBanner() {
+/** Base units as a locale-formatted decimal ("0,8" in Spanish, "0.8" in English). */
+export function tokenAmount(value: bigint, decimals: number, locale: AppLocale) {
+  return formatDecimalString(formatBaseUnits(value, decimals), locale)
+}
+
+/** Judge mode: a brand-tint pill, plus the auto-fund status under it. */
+export function JudgeBanner({ onDeep = false }: { onDeep?: boolean }) {
+  const styles = useStyles()
+  const { c } = useTheme()
   const { t, judgeMode } = usePreferences()
   const { fund, retryFund } = useJudge()
   if (!judgeMode) return null
@@ -70,32 +77,37 @@ export function JudgeBanner() {
           : null
   return (
     <View style={styles.judge} testID="judge-banner">
-      <Text style={styles.judgeText}>{t('judge.banner')}</Text>
-      {status ? <Text style={styles.judgeStatus}>{status}</Text> : null}
-      {fund.kind === 'failed' && fund.code !== 'already_funded' ? (
-        <Text accessibilityRole="button" onPress={retryFund} style={styles.judgeRetry}>
-          {t('judge.retry')}
-        </Text>
-      ) : null}
+      <Pill label={t('judge.pill')} testID="judge-pill" />
+      <Text style={[styles.caption, onDeep && { color: c.onDeepMuted }]}>
+        {t('judge.worthless')}
+        {status ? ` ${status}` : ''}
+      </Text>
+      {fund.kind === 'failed' && fund.code !== 'already_funded' ? <TextLink label={t('judge.retry')} onDeep={onDeep} onPress={retryFund} /> : null}
     </View>
   )
 }
 
-export function DevnetNote() {
+export function DevnetNote({ onDeep = false }: { onDeep?: boolean }) {
+  const { c } = useTheme()
   const { t } = usePreferences()
   if (!ACTIVE_CLUSTER.isTest) return null
-  return <Muted testID="devnet-note">{t('witness.devnetNote')}</Muted>
+  return (
+    <Muted style={onDeep ? { color: c.onDeepMuted } : undefined} testID="devnet-note">
+      {t('witness.devnetNote')}
+    </Muted>
+  )
 }
 
 /** Connect through Seeker Connect (Mobile Wallet Adapter fallback, so Fake Wallet works on an emulator). */
 export function ConnectWalletCard() {
+  const styles = useStyles()
   const { t } = usePreferences()
   const wallet = useSeekerWallet()
   const [error, setError] = useState<string | null>(null)
   return (
     <Card testID="connect-card">
       <Text style={styles.heading}>{t('witness.connectTitle')}</Text>
-      <Text style={styles.body}>{t('witness.connectBody')}</Text>
+      <Body>{t('witness.connectBody')}</Body>
       <SafeSeekerConnectButton
         onPress={() => {
           setError(null)
@@ -113,7 +125,17 @@ export function ConnectWalletCard() {
 
 type Found = Extract<WatchResult, { status: 'found' }>
 
-/** The verdict screen for a payment: real dollars, fake token, short amount, failed or nothing received. */
+function useMintIdentity(mint: string | null) {
+  const { client } = useSeekerWallet()
+  return useQuery({
+    enabled: Boolean(mint),
+    queryFn: () => readMintIdentity(client.rpc, mint!),
+    queryKey: ['mint-identity', mint],
+    staleTime: Infinity,
+  })
+}
+
+/** The verdict for a payment: real dollars, fake token, short amount, failed or nothing received. */
 export function WitnessResultView({
   result,
   token,
@@ -129,89 +151,101 @@ export function WitnessResultView({
   onNew?: () => void
   onReceipt?: () => void
 }) {
-  const { t } = usePreferences()
+  const styles = useStyles()
+  const { t, locale } = usePreferences()
   const { verdict } = result
   const confirmed = result.confirmation === 'confirmed' || result.confirmation === 'finalized'
-  const explorer = <ExternalLink label={t('witness.explorer')} testID="result-explorer" url={explorerTxUrl(result.signature)} />
+  const fakeMint = verdict.kind === 'fake-token' ? verdict.received[0]!.mint : null
+  const identity = useMintIdentity(fakeMint)
 
-  let body: React.ReactNode
+  const chainFacts = (
+    <>
+      <Muted>{confirmed ? t('witness.confirmed', { status: result.confirmation ?? '' }) : t('witness.confirming')}</Muted>
+      <ExternalLink label={t('witness.explorer')} testID="result-explorer" url={explorerTxUrl(result.signature)} />
+      <DevnetNote />
+    </>
+  )
+
+  let block: React.ReactNode
+  let extra: React.ReactNode = null
   if (verdict.kind === 'real') {
-    body = (
-      <>
-        <VerdictPill color={colors.fair} label={t('witness.realTitle')} testID="verdict-real" />
-        <Text style={styles.big}>
-          {formatBaseUnits(verdict.received, token.decimals)} {token.symbol}
-        </Text>
-        <Text style={styles.body}>{t('witness.realBody', { mint: shortAddress(token.mint), name: token.name })}</Text>
-        {verdict.extra > 0n ? <Muted>{t('witness.realExtra', { extra: formatBaseUnits(verdict.extra, token.decimals) })}</Muted> : null}
-      </>
+    block = (
+      <VerdictBlock
+        sentence={t('witness.realSentence', { amount: tokenAmount(verdict.received, token.decimals, locale), symbol: token.symbol })}
+        testID="verdict-real"
+        tone="verified"
+        why={
+          <Card>
+            <Body>{t('witness.realBody', { mint: shortAddress(token.mint), name: token.name })}</Body>
+            <Address value={token.mint} />
+            {verdict.extra > 0n ? <Muted>{t('witness.realExtra', { extra: tokenAmount(verdict.extra, token.decimals, locale) })}</Muted> : null}
+            {chainFacts}
+          </Card>
+        }
+        word={t('witness.realTitle')}
+      />
     )
   } else if (verdict.kind === 'short') {
-    body = (
-      <>
-        <VerdictPill color={colors.expensive} label={t('witness.shortTitle')} testID="verdict-short" />
+    const expected = requestedAmount ? formatDecimalString(requestedAmount, locale) : '—'
+    const received = tokenAmount(verdict.received, token.decimals, locale)
+    const missing = tokenAmount(verdict.missing, token.decimals, locale)
+    block = (
+      <VerdictBlock
+        sentence={t('witness.shortSentence', { expected, missing, received, symbol: token.symbol })}
+        testID="verdict-short"
+        tone="caution"
+        why={
+          <Card>
+            <Body>{t('witness.shortBody')}</Body>
+            {chainFacts}
+          </Card>
+        }
+        word={t('witness.shortTitle')}
+      />
+    )
+    extra = (
+      <Card testID="short-compare">
         <View style={styles.compare}>
-          <Stat label={t('witness.expected')} value={`${requestedAmount ?? '—'} ${token.symbol}`} />
-          <Stat label={t('witness.received')} value={`${formatBaseUnits(verdict.received, token.decimals)} ${token.symbol}`} />
+          <Stat label={t('witness.expected')} value={`${expected} ${token.symbol}`} />
+          <Stat label={t('witness.received')} value={`${received} ${token.symbol}`} />
         </View>
-        <Text style={[styles.bodyStrong, { color: colors.expensive }]}>
-          {t('witness.shortMissing', { missing: formatBaseUnits(verdict.missing, token.decimals), symbol: token.symbol })}
-        </Text>
-        <Text style={styles.body}>{t('witness.shortBody')}</Text>
-      </>
+      </Card>
     )
   } else if (verdict.kind === 'fake-token') {
-    const first = verdict.received[0]!
-    body = (
-      <>
-        <VerdictPill color={colors.danger} label={t('witness.fakeTitle')} testID="verdict-fake" />
-        <Text style={styles.body}>
-          {t('witness.fakeBody', { amount: formatBaseUnits(first.amount, first.decimals), asset })}
-        </Text>
-        <ImpostorReport asset={asset} mint={first.mint} />
-      </>
+    const name = identity.data?.name ?? null
+    block = (
+      <VerdictBlock
+        feedbackKey={`fake:${result.signature}`}
+        sentence={name ? t('witness.fakeSentence', { asset, name }) : t('witness.fakeSentenceUnnamed', { asset })}
+        testID="verdict-fake"
+        tone="danger"
+        why={
+          <>
+            <ImpostorReport asset={asset} identity={identity.data ?? null} mint={fakeMint!} />
+            <Card>{chainFacts}</Card>
+          </>
+        }
+        word={t('witness.fakeTitle')}
+      />
     )
   } else if (verdict.kind === 'failed') {
-    body = (
-      <>
-        <VerdictPill color={colors.danger} label={t('witness.failedTitle')} testID="verdict-failed" />
-        <Text style={styles.body}>{t('witness.failedBody')}</Text>
-      </>
-    )
+    block = <VerdictBlock sentence={t('witness.failedBody')} testID="verdict-failed" tone="caution" why={<Card>{chainFacts}</Card>} word={t('witness.failedTitle')} />
   } else {
-    body = (
-      <>
-        <VerdictPill color={colors.neutral} label={t('witness.nothingTitle')} testID="verdict-nothing" />
-        <Text style={styles.body}>{t('witness.nothingBody')}</Text>
-      </>
-    )
+    block = <VerdictBlock sentence={t('witness.nothingBody')} testID="verdict-nothing" tone="caution" why={<Card>{chainFacts}</Card>} word={t('witness.nothingTitle')} />
   }
 
   return (
-    <View style={styles.stack}>
-      <Card testID="witness-result">
-        {body}
-        <Muted>{confirmed ? t('witness.confirmed', { status: result.confirmation ?? '' }) : t('witness.confirming')}</Muted>
-        {explorer}
-        <DevnetNote />
-      </Card>
-      {verdict.kind === 'real' && confirmed && onReceipt ? (
-        <PrimaryButton label={t('witness.makeReceipt')} onPress={onReceipt} testID="make-receipt" tone="fair" />
-      ) : null}
+    <View style={styles.stack} testID="witness-result">
+      {block}
+      {extra}
+      {verdict.kind === 'real' && confirmed && onReceipt ? <PrimaryButton label={t('witness.makeReceipt')} onPress={onReceipt} testID="make-receipt" /> : null}
       {onNew ? <SecondaryButton label={t('witness.newRequest')} onPress={onNew} testID="new-request" /> : null}
     </View>
   )
 }
 
-function VerdictPill({ label, color, testID }: { label: string; color: string; testID: string }) {
-  return (
-    <View style={[styles.pill, { backgroundColor: color }]} testID={testID}>
-      <Text style={styles.pillText}>{label}</Text>
-    </View>
-  )
-}
-
 function Stat({ label, value }: { label: string; value: string }) {
+  const styles = useStyles()
   return (
     <View style={styles.stat}>
       <Label>{label}</Label>
@@ -220,24 +254,32 @@ function Stat({ label, value }: { label: string; value: string }) {
   )
 }
 
-function Row({ label, value, tone }: { label: string; value: string; tone?: 'danger' | 'fair' }) {
+function Row({ label, value, tone }: { label: string; value: string; tone?: 'danger' | 'verified' }) {
+  const styles = useStyles()
+  const { c } = useTheme()
   return (
     <View style={styles.row}>
       <Text style={styles.rowLabel}>{label}</Text>
-      <Text style={[styles.rowValue, tone ? { color: tone === 'danger' ? colors.danger : colors.fair } : null]}>{value}</Text>
+      <Text style={[styles.rowValue, tone ? { color: tone === 'danger' ? c.danger : c.verified } : null]}>{value}</Text>
     </View>
   )
 }
 
 /**
- * The impostor report: what the received token calls itself versus CoinGecko's verified data for the
- * token the user expected. "Not tracked by CoinGecko" is a red flag; a real mainnet lookalike is shown
- * as a clearly labeled sample.
+ * The impostor report: the expected mint stacked over the received one (differing groups in danger),
+ * CoinGecko's verified data for the expected token, and a real mainnet lookalike as a labeled sample.
  */
-export function ImpostorReport({ mint, asset }: { mint: string; asset: WitnessAsset }) {
+export function ImpostorReport({
+  mint,
+  asset,
+  identity,
+}: {
+  mint: string
+  asset: WitnessAsset
+  identity: { name: string | null; symbol: string | null; program: string | null } | null
+}) {
+  const styles = useStyles()
   const { t, locale } = usePreferences()
-  const { client } = useSeekerWallet()
-  const identity = useQuery({ queryFn: () => readMintIdentity(client.rpc, mint), queryKey: ['mint-identity', mint], staleTime: Infinity })
   const report = useQuery({
     queryFn: () => proxyApi.tokenReport(coinIdFor(asset), mint),
     queryKey: ['token-report', asset, mint],
@@ -247,59 +289,65 @@ export function ImpostorReport({ mint, asset }: { mint: string; asset: WitnessAs
   const expected = report.data?.data.expected
   const received = report.data?.data.received
   const sample = report.data?.data.sample
-  const name = identity.data?.name ?? (received?.tracked ? received.name : null)
-  const symbol = identity.data?.symbol ?? (received?.tracked ? received.symbol : null)
+  const name = identity?.name ?? (received?.tracked ? received.name : null)
+  const symbol = identity?.symbol ?? (received?.tracked ? received.symbol : null)
+  const receivedNote = received && !received.tracked ? t('impostor.notTrackedNote') : ''
 
   return (
     <View style={styles.report} testID="impostor-report">
-      <Text style={styles.heading}>{t('impostor.title')}</Text>
-      <Text style={[styles.bodyStrong, { color: colors.danger }]} testID="impostor-why">
-        {name || symbol
-          ? t('impostor.whyNamed', { expected: expected?.symbol ?? asset, name: name ?? '?', symbol: symbol ?? '?' })
-          : t('impostor.whyUnnamed', { expected: expected?.symbol ?? asset })}
-      </Text>
+      <Card>
+        <Text style={styles.heading}>{t('impostor.compareTitle')}</Text>
+        <Body testID="impostor-why">
+          {name || symbol
+            ? t('impostor.whyNamed', { expected: expected?.symbol ?? asset, name: name ?? '?', symbol: symbol ?? '?' })
+            : t('impostor.whyUnnamed', { expected: expected?.symbol ?? asset })}
+        </Body>
+        {expected ? (
+          <AddressCompare
+            expected={expected.mainnetMint}
+            expectedLabel={`${t('impostor.expectedLabel')} · ${expected.symbol}`}
+            expectedNote={expected.verified ? t('impostor.verifiedNote') : ''}
+            received={mint}
+            receivedLabel={`${t('impostor.receivedLabel')} · ${symbol ?? '?'}`}
+            receivedNote={receivedNote}
+          />
+        ) : report.isError ? (
+          <Banner tone="warning">{t('impostor.reportError')}</Banner>
+        ) : (
+          <Muted>{t('impostor.loading')}</Muted>
+        )}
+        {ACTIVE_CLUSTER.isTest ? <Muted>{t('impostor.devnetReal', { mint: shortAddress(ACTIVE_CLUSTER.real[asset].mint) })}</Muted> : null}
+        {received && !received.tracked ? (
+          <StatusLine testID="impostor-not-tracked" tone="danger">
+            {t('impostor.notTracked')}
+          </StatusLine>
+        ) : null}
+      </Card>
 
-      <Card style={styles.flagCard}>
+      <Card testID="impostor-received">
         <Label>{t('impostor.received')}</Label>
         <Row label={t('impostor.onchainName')} value={name || symbol ? `${name ?? '?'} (${symbol ?? '?'})` : '—'} />
-        <Row label={t('impostor.program')} value={identity.data?.program === 'token-2022' ? 'Token-2022' : identity.data?.program === 'token' ? 'SPL Token' : '—'} />
-        <Label>{t('impostor.mint')}</Label>
-        <Mono testID="impostor-received-mint">{mint}</Mono>
-        {received && !received.tracked ? (
-          <Banner testID="impostor-not-tracked" tone="danger">
-            {t('impostor.notTracked')}
-          </Banner>
-        ) : received && received.tracked ? (
-          <>
-            <Row label={t('impostor.verified')} tone={received.verified ? 'fair' : 'danger'} value={received.verified ? t('impostor.yes') : t('impostor.no')} />
-            <Row label={t('impostor.holders')} value={count(received.holders, locale)} />
-          </>
-        ) : null}
+        <Row label={t('impostor.program')} value={identity?.program === 'token-2022' ? 'Token-2022' : identity?.program === 'token' ? 'SPL Token' : '—'} />
+        {received?.tracked ? <Row label={t('impostor.holders')} value={count(received.holders, locale)} /> : null}
       </Card>
 
       {expected ? (
         <Card testID="impostor-expected">
           <Label>{t('impostor.expectedTitle', { symbol: expected.symbol })}</Label>
           <Row label={t('impostor.name')} value={`${expected.name} (${expected.symbol})`} />
-          <Row label={t('impostor.verified')} tone={expected.verified ? 'fair' : undefined} value={expected.verified ? t('impostor.verifiedYes') : '—'} />
+          <Row label={t('impostor.verified')} tone={expected.verified ? 'verified' : undefined} value={expected.verified ? t('impostor.verifiedYes') : '—'} />
           <Row label={t('impostor.price')} value={compactUsd(expected.priceUsd, locale)} />
           <Row label={t('impostor.marketCap')} value={compactUsd(expected.marketCapUsd, locale)} />
           <Row label={t('impostor.volume')} value={compactUsd(expected.volume24hUsd, locale)} />
           <Row label={t('impostor.holders')} value={count(expected.holders, locale)} />
-          <Label>{t('impostor.realMint')}</Label>
-          <Mono testID="impostor-real-mint">{expected.mainnetMint}</Mono>
-          {ACTIVE_CLUSTER.isTest ? <Muted>{t('impostor.devnetReal', { mint: ACTIVE_CLUSTER.real[asset].mint })}</Muted> : null}
+          <CoinGeckoAttribution />
         </Card>
-      ) : report.isError ? (
-        <Banner tone="warning">{t('impostor.reportError')}</Banner>
-      ) : (
-        <Muted>{t('impostor.loading')}</Muted>
-      )}
+      ) : null}
 
       {sample ? (
-        <Card style={styles.sampleCard} testID="impostor-sample">
+        <Card testID="impostor-sample">
           <Label>{t('impostor.sampleLabel')}</Label>
-          <Text style={styles.body}>{t('impostor.sampleBody')}</Text>
+          <Body>{t('impostor.sampleBody')}</Body>
           <Row label={t('impostor.name')} value={`${sample.name} (${sample.symbol})`} />
           <Row label={t('impostor.price')} value={compactUsd(sample.priceUsd, locale)} />
           <Row label={t('impostor.verified')} tone="danger" value={sample.verified ? t('impostor.yes') : t('impostor.no')} />
@@ -307,41 +355,25 @@ export function ImpostorReport({ mint, asset }: { mint: string; asset: WitnessAs
           <Row label={t('impostor.holders')} value={count(sample.holders, locale)} />
           {sample.top10Percent !== null ? <Row label={t('impostor.top10')} tone="danger" value={`${sample.top10Percent.toFixed(0)}%`} /> : null}
           {sample.firstPoolCreatedAt ? <Row label={t('impostor.firstPool')} value={sample.firstPoolCreatedAt.slice(0, 10)} /> : null}
-          <Mono>{sample.mint}</Mono>
+          <Address value={sample.mint} />
+          <CoinGeckoAttribution />
         </Card>
       ) : null}
-      <CoinGeckoAttribution />
     </View>
   )
 }
 
-const styles = StyleSheet.create({
-  big: { ...font.hero, color: colors.text },
-  body: { ...font.body, color: colors.text },
-  bodyStrong: { ...font.bodyStrong, color: colors.text },
-  compare: { flexDirection: 'row', gap: space.md },
-  flagCard: { borderColor: colors.danger, borderWidth: 2 },
-  heading: { ...font.heading, color: colors.text },
-  judge: {
-    backgroundColor: colors.neutralSoft,
-    borderRadius: radius.sm,
-    gap: 2,
-    paddingHorizontal: space.md,
-    paddingVertical: space.sm,
-  },
-  judgeRetry: { ...font.small, color: colors.link, fontWeight: '700', paddingVertical: space.xs },
-  judgeStatus: { ...font.small, color: colors.textMuted },
-  judgeText: { ...font.small, color: colors.neutral, fontWeight: '700' },
-  link: { ...font.bodyStrong, color: colors.link, paddingVertical: space.xs },
-  mono: { color: colors.text, fontFamily: 'monospace', fontSize: 13 },
-  pill: { alignSelf: 'flex-start', borderRadius: radius.pill, paddingHorizontal: space.lg, paddingVertical: space.sm },
-  pillText: { ...font.heading, color: colors.onPrimary, fontSize: 22 },
-  report: { gap: space.md, marginTop: space.sm },
-  row: { flexDirection: 'row', gap: space.md, justifyContent: 'space-between' },
-  rowLabel: { ...font.small, color: colors.textMuted, flexShrink: 1 },
-  rowValue: { ...font.bodyStrong, color: colors.text, flexShrink: 1, textAlign: 'right' },
-  sampleCard: { backgroundColor: colors.neutralSoft },
-  stack: { gap: space.md },
-  stat: { flex: 1, gap: 2 },
-  statValue: { ...font.heading, color: colors.text },
-})
+const useStyles = makeStyles((c) => ({
+  caption: { ...type.caption, color: c.inkMuted },
+  compare: { flexDirection: 'row', flexWrap: 'wrap', gap: space.lg },
+  heading: { ...type.bodyStrong, color: c.ink },
+  judge: { gap: space.xs },
+  mono: { ...type.address, color: c.ink },
+  report: { gap: space.md },
+  row: { alignItems: 'baseline', flexDirection: 'row', gap: space.md, justifyContent: 'space-between' },
+  rowLabel: { ...type.label, color: c.inkMuted, flexShrink: 1 },
+  rowValue: { ...type.bodyStrong, ...type.numeric, color: c.ink, flexShrink: 1, textAlign: 'right' },
+  stack: { gap: space.xl },
+  stat: { flexGrow: 1, gap: space.xs, minWidth: 140 },
+  statValue: { ...type.amount, color: c.ink },
+}))

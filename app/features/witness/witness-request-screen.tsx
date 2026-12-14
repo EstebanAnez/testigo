@@ -1,19 +1,22 @@
 import { getBase58Decoder } from '@solana/kit'
-import { useLocalSearchParams, useRouter } from 'expo-router'
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router'
+import { useKeepAwake } from 'expo-keep-awake'
 import { useEffect, useMemo, useState } from 'react'
-import { ScrollView, StyleSheet, Text, useWindowDimensions } from 'react-native'
+import { ScrollView, Text, useWindowDimensions, View } from 'react-native'
 import { QrCode } from '@/components/qr-code'
 import { useSeekerWallet } from '@/components/seeker-wallet-provider'
-import { Banner, Card, Muted, PrimaryButton, SecondaryButton } from '@/components/ui'
-import { colors, font, radius, space } from '@/constants/theme'
+import { Sheet } from '@/components/sheet'
+import { Banner, Body, Card, Muted, PrimaryButton, screenContent, SecondaryButton } from '@/components/ui'
+import { fonts, makeStyles, radius, space, type, useTheme } from '@/constants/theme'
 import { usePreferences } from '@/features/preferences/preferences-provider'
 import { judgeErrorKey } from '@/features/judge/judge-errors'
+import { formatDecimalString } from '@/utils/format'
 import { demoApi, type DemoPayKind } from '@/utils/proxy-client'
 import { ACTIVE_CLUSTER, type WitnessAsset } from './cluster-config'
 import { savePayment } from './payment-session'
 import { useWitnessWatch } from './use-witness-watch'
 import { encodeTransferRequestUrl, formatBaseUnits, REQUEST_TTL_MS, toBaseUnits } from './witness-core'
-import { ConnectWalletCard, DevnetNote, JudgeBanner, Mono, shortAddress, WitnessResultView } from './witness-ui'
+import { ConnectWalletCard, DevnetNote, JudgeBanner, shortAddress, WitnessResultView } from './witness-ui'
 import { JUDGE_MAX_TOKENS, normalizeAmount } from './amount'
 
 /** A fresh Solana Pay reference: 32 random bytes, base58 (any 32 bytes are a valid account key). */
@@ -33,7 +36,9 @@ function useNow(intervalMs: number) {
 export function WitnessRequestScreen() {
   const params = useLocalSearchParams<{ amount?: string; asset?: string; fiat?: string; rate?: string }>()
   const router = useRouter()
-  const { t, judgeMode } = usePreferences()
+  const styles = useStyles()
+  const { c } = useTheme()
+  const { t, judgeMode, locale } = usePreferences()
   const { account } = useSeekerWallet()
   const { width } = useWindowDimensions()
   const asset: WitnessAsset = params.asset === 'USDC' ? 'USDC' : 'USDT'
@@ -86,25 +91,40 @@ export function WitnessRequestScreen() {
     })
   }, [state, recipient, token, asset, reference, params.fiat, params.rate])
 
+  const paperHeader = (
+    <Stack.Screen
+      options={{
+        contentStyle: { backgroundColor: c.paper },
+        headerStyle: { backgroundColor: c.paper },
+        headerTintColor: c.ink,
+        headerTitleStyle: { color: c.ink, fontFamily: fonts.bold, fontSize: 20 },
+      }}
+    />
+  )
+
   if (!account) {
     return (
-      <ScrollView contentContainerStyle={styles.content} style={styles.screen}>
+      <ScrollView contentContainerStyle={screenContent} style={styles.paper}>
+        {paperHeader}
         <ConnectWalletCard />
       </ScrollView>
     )
   }
   if (!amount || !expected || !url) {
     return (
-      <ScrollView contentContainerStyle={styles.content} style={styles.screen}>
+      <ScrollView contentContainerStyle={screenContent} style={styles.paper}>
+        {paperHeader}
         <Banner tone="danger">{t('witness.amountInvalid')}</Banner>
         <SecondaryButton label={t('witness.back')} onPress={() => router.back()} />
       </ScrollView>
     )
   }
 
-  if (state.phase === 'found') {
+  const settled = state.phase === 'found' && (state.result.confirmation === 'confirmed' || state.result.confirmation === 'finalized')
+  if (state.phase === 'found' && settled) {
     return (
-      <ScrollView contentContainerStyle={styles.content} style={styles.screen}>
+      <ScrollView contentContainerStyle={screenContent} style={styles.paper}>
+        {paperHeader}
         <WitnessResultView
           asset={asset}
           onNew={startOver}
@@ -117,13 +137,16 @@ export function WitnessRequestScreen() {
     )
   }
 
-  const qrSize = Math.min(width - space.lg * 2 - space.lg * 2, 360)
+  // Waiting or seen-but-unconfirmed: the deep screen made to be shown to the other person.
+  const qrSize = Math.min(width - space.lg * 2 - space.xl * 2, 360)
+  const step = state.phase === 'found' ? 2 : 0
   return (
-    <ScrollView contentContainerStyle={styles.content} style={styles.screen}>
-      <JudgeBanner />
-      <Card style={styles.qrCard} testID="witness-qr-card">
+    <ScrollView contentContainerStyle={[screenContent, styles.deepContent]} style={styles.deep}>
+      <KeepAwake />
+      <JudgeBanner onDeep />
+      <View style={styles.amountBlock}>
         <Text style={styles.amount} testID="qr-amount">
-          {amount} {token.symbol}
+          {formatDecimalString(amount, locale)} {token.symbol}
         </Text>
         <Text style={styles.tokenName}>{token.name}</Text>
         {token.symbol !== asset ? (
@@ -131,56 +154,89 @@ export function WitnessRequestScreen() {
             {t('witness.standsIn', { asset })}
           </Text>
         ) : null}
+      </View>
+      <View style={styles.qrTile} testID="witness-qr-card">
         <QrCode size={qrSize} testID="witness-qr" value={url} />
-        <Text style={styles.scanHint}>{t('witness.scanHint', { wallet: shortAddress(expected.recipient) })}</Text>
-        <DevnetNote />
-      </Card>
+      </View>
+      <Text style={styles.showHint}>{t('witness.showToOther')}</Text>
 
       {state.phase === 'expired' ? (
         <Card testID="witness-expired">
           <Text style={styles.heading}>{t('witness.expiredTitle')}</Text>
-          <Text style={styles.body}>{t('witness.expiredBody')}</Text>
+          <Body>{t('witness.expiredBody')}</Body>
           <SecondaryButton label={t('witness.checkAgain')} onPress={checkAgain} testID="check-again" />
           <PrimaryButton label={t('witness.newRequest')} onPress={startOver} testID="new-request" />
         </Card>
       ) : (
-        <WaitingCard attempts={state.attempts} createdAt={createdAt} lastError={state.lastError} />
+        <StatusSteps
+          attempts={state.phase === 'waiting' ? state.attempts : 0}
+          createdAt={createdAt}
+          lastError={state.phase === 'waiting' && state.lastError}
+          step={step}
+        />
       )}
 
-      {judgeMode && state.phase !== 'expired' ? (
-        <JudgePayPanel amount={amount} onSent={nudge} recipient={expected.recipient} reference={reference} />
+      {judgeMode && state.phase === 'waiting' ? (
+        <JudgeSheet amount={amount} onSent={nudge} recipient={expected.recipient} reference={reference} />
       ) : null}
 
-      <Card>
-        <Muted>{t('witness.referenceLabel')}</Muted>
-        <Mono testID="witness-reference">{reference}</Mono>
-      </Card>
+      <View style={styles.meta}>
+        <Text style={styles.metaText}>{t('witness.scanHint', { wallet: shortAddress(expected.recipient) })}</Text>
+        <DevnetNote onDeep />
+        <Text style={styles.metaText}>{t('witness.referenceLabel')}</Text>
+        <Text selectable style={styles.reference} testID="witness-reference">
+          {reference}
+        </Text>
+      </View>
     </ScrollView>
   )
 }
 
-function WaitingCard({ createdAt, attempts, lastError }: { createdAt: number; attempts: number; lastError: boolean }) {
+function KeepAwake() {
+  useKeepAwake()
+  return null
+}
+
+const STEP_KEYS = ['witness.step.waiting', 'witness.step.detected', 'witness.step.confirming', 'witness.step.confirmed'] as const
+
+/** Live status line: Waiting for payment… → Payment detected → Confirming → Confirmed. */
+function StatusSteps({ step, createdAt, attempts, lastError }: { step: number; createdAt: number; attempts: number; lastError: boolean }) {
+  const styles = useStyles()
   const { t } = usePreferences()
   const now = useNow(1000)
   const left = Math.max(0, REQUEST_TTL_MS - (now - createdAt))
   const minutes = Math.floor(left / 60_000)
   const seconds = Math.floor((left % 60_000) / 1000)
   return (
-    <Card testID="witness-waiting">
-      <Text style={styles.heading}>{t('witness.waitingTitle')}</Text>
-      <Text style={styles.body}>{t('witness.waitingBody')}</Text>
-      <Muted>
-        {t('witness.expiresIn', { time: `${minutes}:${String(seconds).padStart(2, '0')}` })} ·{' '}
-        {t('witness.checks', { count: attempts })}
-      </Muted>
-      {lastError ? <Muted>{t('witness.rpcRetry')}</Muted> : null}
-    </Card>
+    <View accessibilityLiveRegion="polite" style={styles.steps} testID="witness-waiting">
+      <Text style={styles.stepNow} testID="witness-step">
+        {t(STEP_KEYS[step]!)}
+      </Text>
+      <View style={styles.stepRow}>
+        {STEP_KEYS.map((key, index) => (
+          <View key={key} style={styles.stepItem}>
+            <View style={[styles.stepDot, index <= step ? styles.stepDotOn : null]} />
+            <Text numberOfLines={2} style={[styles.stepLabel, index === step ? styles.stepLabelOn : null]}>
+              {t(key)}
+            </Text>
+          </View>
+        ))}
+      </View>
+      {step === 0 ? (
+        <Text style={styles.metaText}>
+          {t('witness.expiresIn', { time: `${minutes}:${String(seconds).padStart(2, '0')}` })} · {t('witness.checks', { count: attempts })}
+        </Text>
+      ) : null}
+      {lastError ? <Text style={styles.metaText}>{t('witness.rpcRetry')}</Text> : null}
+      <Text style={styles.metaText}>{t('witness.keepOpen')}</Text>
+    </View>
   )
 }
 
 /** Judge mode: the proxy's demo payer pays this request as an honest buyer, a scammer, or short. */
-function JudgePayPanel({ amount, recipient, reference, onSent }: { amount: string; recipient: string; reference: string; onSent: () => void }) {
+function JudgeSheet({ amount, recipient, reference, onSent }: { amount: string; recipient: string; reference: string; onSent: () => void }) {
   const { t } = usePreferences()
+  const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState<DemoPayKind | null>(null)
   const [sent, setSent] = useState<DemoPayKind | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -192,6 +248,7 @@ function JudgePayPanel({ amount, recipient, reference, onSent }: { amount: strin
     try {
       await demoApi.pay({ amount, kind, recipient, reference })
       setSent(kind)
+      setOpen(false)
       onSent()
     } catch (reason) {
       setError(t(judgeErrorKey(reason)))
@@ -202,28 +259,45 @@ function JudgePayPanel({ amount, recipient, reference, onSent }: { amount: strin
 
   const disabled = overCap || busy !== null || sent !== null
   return (
-    <Card style={styles.judgeCard} testID="judge-panel">
-      <Text style={styles.heading}>{t('judge.panelTitle')}</Text>
-      <Text style={styles.body}>{t('judge.panelBody')}</Text>
-      {overCap ? <Banner tone="warning">{t('judge.overCap', { max: JUDGE_MAX_TOKENS })}</Banner> : null}
-      <PrimaryButton busy={busy === 'real'} disabled={disabled} label={t('judge.honest')} onPress={() => void pay('real')} testID="judge-honest" tone="fair" />
-      <PrimaryButton busy={busy === 'fake'} disabled={disabled} label={t('judge.scammer')} onPress={() => void pay('fake')} testID="judge-scammer" tone="danger" />
-      <PrimaryButton busy={busy === 'short'} disabled={disabled} label={t('judge.short')} onPress={() => void pay('short')} testID="judge-short" tone="expensive" />
-      {sent ? <Muted testID="judge-sent">{t('judge.sent')}</Muted> : null}
-      {error ? <Banner testID="judge-error" tone="danger">{error}</Banner> : null}
-    </Card>
+    <>
+      <SecondaryButton disabled={sent !== null} label={sent ? t('judge.sent') : t('judge.openSheet')} onDeep onPress={() => setOpen(true)} testID="judge-open" />
+      <Sheet closeLabel={t('judge.close')} onClose={() => setOpen(false)} testID="judge-panel" title={t('judge.panelTitle')} visible={open}>
+        <Body>{t('judge.panelBody')}</Body>
+        {overCap ? <Banner tone="warning">{t('judge.overCap', { max: JUDGE_MAX_TOKENS })}</Banner> : null}
+        <PrimaryButton busy={busy === 'real'} disabled={disabled} label={t('judge.honest')} onPress={() => void pay('real')} testID="judge-honest" />
+        <SecondaryButton busy={busy === 'fake'} disabled={disabled} label={t('judge.scammer')} onPress={() => void pay('fake')} testID="judge-scammer" />
+        <SecondaryButton busy={busy === 'short'} disabled={disabled} label={t('judge.short')} onPress={() => void pay('short')} testID="judge-short" />
+        <Muted>{t('judge.worthless')}</Muted>
+        {error ? (
+          <Banner testID="judge-error" tone="danger">
+            {error}
+          </Banner>
+        ) : null}
+      </Sheet>
+    </>
   )
 }
 
-const styles = StyleSheet.create({
-  amount: { ...font.hero, color: colors.text, textAlign: 'center' },
-  body: { ...font.body, color: colors.text },
-  content: { gap: space.lg, padding: space.lg, paddingBottom: space.xxl },
-  heading: { ...font.heading, color: colors.text },
-  judgeCard: { borderColor: colors.primary, borderWidth: 2 },
-  qrCard: { alignItems: 'center', borderRadius: radius.lg, gap: space.md },
-  scanHint: { ...font.body, color: colors.text, textAlign: 'center' },
-  screen: { backgroundColor: colors.bg, flex: 1 },
-  tokenName: { ...font.heading, color: colors.textMuted, textAlign: 'center' },
-  standsIn: { ...font.small, color: colors.textMuted, textAlign: 'center' },
-})
+const useStyles = makeStyles((c) => ({
+  amount: { ...type.amountXl, color: c.onDeep, textAlign: 'center' },
+  amountBlock: { alignItems: 'center', gap: space.xs },
+  deep: { backgroundColor: c.deep, flex: 1 },
+  deepContent: { alignItems: 'stretch' },
+  heading: { ...type.bodyStrong, color: c.ink },
+  meta: { gap: space.xs },
+  metaText: { ...type.caption, color: c.onDeepMuted },
+  paper: { backgroundColor: c.paper, flex: 1 },
+  qrTile: { alignItems: 'center', alignSelf: 'center', backgroundColor: c.qrTile, borderRadius: radius.qr, padding: space.xl },
+  reference: { ...type.caption, color: c.onDeepMuted, fontFamily: fonts.mono },
+  showHint: { ...type.bodyStrong, color: c.onDeep, textAlign: 'center' },
+  standsIn: { ...type.caption, color: c.onDeepMuted, textAlign: 'center' },
+  stepDot: { backgroundColor: c.onDeepMuted, borderRadius: radius.pill, height: 8, opacity: 0.4, width: 8 },
+  stepDotOn: { backgroundColor: c.onDeep, opacity: 1 },
+  stepItem: { alignItems: 'center', flex: 1, gap: space.xs },
+  stepLabel: { ...type.caption, color: c.onDeepMuted, textAlign: 'center' },
+  stepLabelOn: { color: c.onDeep, fontFamily: fonts.semibold },
+  stepNow: { ...type.title, color: c.onDeep, textAlign: 'center' },
+  stepRow: { flexDirection: 'row', gap: space.xs },
+  steps: { gap: space.md },
+  tokenName: { ...type.bodyStrong, color: c.onDeepMuted, textAlign: 'center' },
+}))

@@ -1,22 +1,25 @@
 import Clipboard from '@react-native-clipboard/clipboard'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ScrollView, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { Address } from '@/components/address'
 import { useSeekerWallet } from '@/components/seeker-wallet-provider'
-import { Banner, Card, Label, Muted, PrimaryButton, SecondaryButton, Segmented } from '@/components/ui'
-import { colors, font, radius, space, TOUCH } from '@/constants/theme'
+import { Banner, Body, Card, Label, Muted, PrimaryButton, screenContent, SecondaryButton, Segmented, Title } from '@/components/ui'
+import { fonts, makeStyles, radius, space, TOUCH, type, useTheme } from '@/constants/theme'
 import { usePreferences } from '@/features/preferences/preferences-provider'
 import { formatError } from '@/utils/format-error'
 import { normalizeAmount } from './amount'
 import { ACTIVE_CLUSTER, type WitnessAsset } from './cluster-config'
 import { verifyTransactionSignature, type WatchResult } from './witness-chain'
 import { toBaseUnits } from './witness-core'
-import { ConnectWalletCard, DevnetNote, JudgeBanner, Mono, shortAddress, WitnessResultView } from './witness-ui'
+import { ConnectWalletCard, DevnetNote, JudgeBanner, WitnessResultView } from './witness-ui'
 
 const SIGNATURE_PATTERN = /^[1-9A-HJ-NP-Za-km-z]{64,90}$/
 
 export function WitnessTabScreen() {
+  const styles = useStyles()
+  const { c } = useTheme()
   const router = useRouter()
   const params = useLocalSearchParams<{ amount?: string; asset?: string }>()
   const { t } = usePreferences()
@@ -49,11 +52,9 @@ export function WitnessTabScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text accessibilityRole="header" style={styles.title}>
-          {t('witness.tabTitle')}
-        </Text>
-        <Text style={styles.body}>{t('witness.tabIntro')}</Text>
+      <ScrollView contentContainerStyle={screenContent} keyboardShouldPersistTaps="handled">
+        <Title>{t('witness.tabTitle')}</Title>
+        <Body>{t('witness.tabIntro')}</Body>
         <JudgeBanner />
 
         {!account ? (
@@ -62,7 +63,7 @@ export function WitnessTabScreen() {
           <>
             <Card testID="request-form">
               <Label>{t('witness.yourWallet')}</Label>
-              <Mono testID="witness-wallet">{shortAddress(account.address)}</Mono>
+              <Address short testID="witness-wallet" value={account.address} />
               <Label>{t('witness.amountLabel')}</Label>
               <TextInput
                 accessibilityLabel={t('witness.amountLabel')}
@@ -96,7 +97,7 @@ export function WitnessTabScreen() {
 
             <Card testID="verify-card">
               <Text style={styles.heading}>{t('witness.verifyTitle')}</Text>
-              <Text style={styles.body}>{t('witness.verifyBody', { amount: amount ?? '—', symbol: token.symbol })}</Text>
+              <Body>{t('witness.verifyBody', { amount: amount ?? '—', symbol: token.symbol })}</Body>
               <TextInput
                 accessibilityLabel={t('witness.verifyTitle')}
                 autoCapitalize="none"
@@ -104,7 +105,7 @@ export function WitnessTabScreen() {
                 multiline
                 onChangeText={setSignatureText}
                 placeholder={t('witness.verifyPlaceholder')}
-                placeholderTextColor={colors.textMuted}
+                placeholderTextColor={c.inkMuted}
                 style={[styles.input, styles.signatureInput]}
                 testID="verify-input"
                 value={signatureText}
@@ -145,24 +146,21 @@ export function WitnessTabScreen() {
   )
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   actions: { alignItems: 'center', flexDirection: 'row', gap: space.md },
-  body: { ...font.body, color: colors.text },
-  content: { gap: space.lg, padding: space.lg, paddingBottom: space.xxl },
-  error: { ...font.small, color: colors.danger },
-  heading: { ...font.heading, color: colors.text },
+  error: { ...type.label, color: c.danger },
+  heading: { ...type.bodyStrong, color: c.ink },
   input: {
-    ...font.heading,
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: radius.md,
+    ...type.amount,
+    backgroundColor: c.card,
+    borderColor: c.controlBorder,
+    borderRadius: radius.input,
     borderWidth: 1.5,
-    color: colors.text,
-    minHeight: TOUCH,
+    color: c.ink,
+    minHeight: TOUCH + 8,
     paddingHorizontal: space.md,
   },
-  inputMissing: { borderColor: colors.danger },
-  screen: { backgroundColor: colors.bg, flex: 1 },
-  signatureInput: { ...font.small, fontFamily: 'monospace', minHeight: 72, textAlignVertical: 'top' },
-  title: { ...font.title, color: colors.text },
-})
+  inputMissing: { borderColor: c.danger },
+  screen: { backgroundColor: c.paper, flex: 1 },
+  signatureInput: { ...type.address, fontFamily: fonts.mono, minHeight: 72, textAlignVertical: 'top' },
+}))
