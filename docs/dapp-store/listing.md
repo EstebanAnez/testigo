@@ -9,9 +9,12 @@
 | Screenshot 1: Today | `screenshots/1-today.png` | 1080 × 2400 |
 | Screenshot 2: Check a deal | `screenshots/2-check-a-deal.png` | 1080 × 2400 |
 | Screenshot 3: Witness QR | `screenshots/3-witness-qr.png` | 1080 × 2400 |
-| Screenshot 4: Judge mode | `screenshots/4-judge-mode.png` | 1080 × 2400 |
+| Screenshot 4: Real dollars | `screenshots/4-real-dollars.png` | 1080 × 2400 |
+| Screenshot 5: Fake token, mint comparison | `screenshots/5-fake-token.png` | 1080 × 2400 |
+| Screenshot 6: Short amount | `screenshots/6-short-amount.png` | 1080 × 2400 |
+| Screenshot 7: Signed receipt | `screenshots/7-receipt.png` | 1080 × 2400 |
 
-All four screenshots were taken on the signed release APK (no developer menu), during the clean-install run on 2026-12-13.
+All seven screenshots are in story order and come from the signed v1.1.0 release APK (no developer menu) on 2026-12-14, in English. Screenshots 1, 2, 3 and 5 were taken with Android's demo-mode status bar (9:41). Screenshots 4, 6 and 7 come from a run the same night on an earlier v1.1.0 build (before the wallet handoff fix, which does not change these screens); only their system status bar strip (the top 130 px) was replaced with the demo-mode one, and the app content is untouched.
 
 ## Name
 
