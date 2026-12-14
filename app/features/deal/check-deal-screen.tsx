@@ -2,23 +2,28 @@ import Clipboard from '@react-native-clipboard/clipboard'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useIncomingShare, type SharePayload } from 'expo-sharing'
 import { useMemo, useState } from 'react'
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ScrollView, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { CoinGeckoAttribution } from '@/components/coingecko-attribution'
-import { Banner, Card, Label, Muted, PrimaryButton, Segmented, SecondaryButton } from '@/components/ui'
-import { colors, font, radius, space, TOUCH } from '@/constants/theme'
+import { VerdictBlock } from '@/components/status'
+import { Banner, Body, Card, Label, Muted, PrimaryButton, screenContent, Segmented, SecondaryButton, Title } from '@/components/ui'
+import { makeStyles, radius, space, TOUCH, type, useTheme, type StatusTone } from '@/constants/theme'
 import { editableNumber, evaluateDeal, mergeFields, type DealOverrides, type DealStatus } from '@/features/deal/deal-view-model'
 import { readerActionFor, type Judgement } from '@/features/deal/judge-offer'
 import { parseOffer, type OfferFiat, type OfferSide } from '@/features/deal/parse-offer'
 import { isMarketFiat, MARKET_FIATS } from '@/features/market/currencies'
 import type { FairBand } from '@/features/market/fair-band'
+import type { CoinMarket } from '@/features/market/market-summary'
+import { RateCard } from '@/features/market/rate-card'
 import { useMarket } from '@/features/market/use-market'
 import { usePreferences } from '@/features/preferences/preferences-provider'
-import { formatRate, formatSignedPercent, formatTotal, formatUsd, type AppLocale } from '@/utils/format'
+import { formatPercent, formatRate, formatRateCompact, formatSignedPercent, formatTotal, formatUsd, type AppLocale } from '@/utils/format'
 
 const EXAMPLES = ['Vendo 500 usdt a 1.560', 'Compro 200 USDC, pago 1745 c/u', 'Vendo 1000 usdt a 1.420, solo hoy']
 
 export function CheckDealScreen() {
+  const styles = useStyles()
+  const { c } = useTheme()
   const router = useRouter()
   const params = useLocalSearchParams<{ text?: string; shared?: string }>()
   const { fiat: preferredFiat, locale, t } = usePreferences()
@@ -61,9 +66,9 @@ export function CheckDealScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={styles.safe}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={styles.title}>{t('check.title')}</Text>
-        <Text style={styles.subtitle}>{t('check.subtitle')}</Text>
+      <ScrollView contentContainerStyle={screenContent} keyboardShouldPersistTaps="handled">
+        <Title>{t('check.title')}</Title>
+        <Body style={styles.subtitle}>{t('check.subtitle')}</Body>
         {params.shared && sharedText ? <Banner tone="info">{t('check.share')}</Banner> : null}
 
         <Card>
@@ -73,7 +78,7 @@ export function CheckDealScreen() {
             multiline
             onChangeText={changeText}
             placeholder={t('check.inputPlaceholder')}
-            placeholderTextColor={colors.textMuted}
+            placeholderTextColor={c.inkMuted}
             style={styles.input}
             testID="offer-input"
             value={text}
@@ -102,6 +107,25 @@ export function CheckDealScreen() {
 
         {hasInput ? (
           <>
+            <VerdictSection
+              amountAsset={fields.asset === 'USD' ? 'USD' : fields.asset}
+              band={band}
+              coin={coin}
+              fiat={fields.fiat}
+              judgement={judgement}
+              locale={locale}
+              rate={fields.rate}
+              status={status}
+            />
+            {status === 'judged' && witnessParams ? (
+              <PrimaryButton
+                label={judgement.verdict === 'too-good' ? t('check.witness') : t('check.witnessPayment')}
+                onPress={openWitness}
+                testID="witness-cta"
+              />
+            ) : status === 'judged' && judgement.verdict === 'too-good' ? (
+              <Muted>{t('check.witnessSellSide')}</Muted>
+            ) : null}
             <Card testID="understood-card">
               <Text style={styles.heading}>{t('check.understood')}</Text>
               <Muted>{t('check.understoodHelp')}</Muted>
@@ -161,28 +185,6 @@ export function CheckDealScreen() {
               />
             </Card>
 
-            <VerdictCard
-              amountAsset={fields.asset === 'USD' ? 'USD' : fields.asset}
-              band={band}
-              fiat={fields.fiat}
-              judgement={judgement}
-              locale={locale}
-              status={status}
-            />
-
-            {status === 'judged' && judgement.verdict === 'too-good' ? (
-              <Card style={styles.scam} testID="scam-warning">
-                <Text style={[styles.heading, { color: colors.danger }]}>{t('check.scamTitle')}</Text>
-                <Text style={styles.body}>{t('check.scamBody')}</Text>
-                {witnessParams ? (
-                  <PrimaryButton label={t('check.witness')} onPress={openWitness} testID="witness-cta" tone="danger" />
-                ) : (
-                  <Muted>{t('check.witnessSellSide')}</Muted>
-                )}
-              </Card>
-            ) : status === 'judged' && witnessParams ? (
-              <SecondaryButton label={t('check.witnessPayment')} onPress={openWitness} testID="witness-cta" />
-            ) : null}
           </>
         ) : null}
       </ScrollView>
@@ -210,6 +212,8 @@ function NumberField({
   missing: string
   testID: string
 }) {
+  const styles = useStyles()
+  const { c } = useTheme()
   const empty = value.trim() === ''
   return (
     <View style={styles.flex}>
@@ -220,8 +224,8 @@ function NumberField({
         keyboardType="decimal-pad"
         onChangeText={onChange}
         placeholder={missing}
-        placeholderTextColor={colors.danger}
-        style={[styles.field, empty && { borderColor: colors.danger }]}
+        placeholderTextColor={c.danger}
+        style={[styles.field, empty && { borderColor: c.danger }]}
         testID={testID}
         value={value}
       />
@@ -229,148 +233,137 @@ function NumberField({
   )
 }
 
-const VERDICT_STYLE = {
-  expensive: { bg: colors.expensive, soft: colors.expensiveSoft },
-  fair: { bg: colors.fair, soft: colors.fairSoft },
-  'too-good': { bg: colors.danger, soft: colors.dangerSoft },
-} as const
+const VERDICT_TONE: Record<'fair' | 'expensive' | 'too-good', StatusTone> = { expensive: 'caution', fair: 'verified', 'too-good': 'danger' }
 
-function VerdictCard({
+function VerdictSection({
   status,
   judgement,
   band,
+  coin,
   fiat,
+  rate,
   amountAsset,
   locale,
 }: {
   status: DealStatus
   judgement: Judgement
   band: FairBand | null
+  coin: CoinMarket
   fiat: OfferFiat
+  rate: number | null
   amountAsset: string
   locale: AppLocale
 }) {
+  const styles = useStyles()
   const { t } = usePreferences()
 
   if (status !== 'judged') {
     const body =
-      status === 'needs-rate'
-        ? t('check.verdictBody.no-rate')
-        : status === 'needs-market'
-          ? t('check.verdictBody.incomplete')
-          : t('check.verdictBody.pickSide')
+      status === 'needs-rate' ? t('check.verdictBody.no-rate') : status === 'needs-market' ? t('check.verdictBody.incomplete') : t('check.verdictBody.pickSide')
     const title = status === 'needs-rate' ? t('check.verdict.no-rate') : status === 'needs-market' ? t('check.verdict.incomplete') : t('check.side')
     return (
       <Card testID="verdict-pending">
         <Label>{t('check.verdictTitle')}</Label>
         <Text style={styles.heading}>{title}</Text>
-        <Text style={styles.body}>{body}</Text>
+        <Body>{body}</Body>
       </Card>
     )
   }
 
   const verdict = judgement.verdict as 'fair' | 'expensive' | 'too-good'
-  const palette = VERDICT_STYLE[verdict]
   const buying = judgement.readerAction === 'buy'
-  const gap = judgement.gapToBandPerUnit !== null ? formatRate(Math.abs(judgement.gapToBandPerUnit), fiat, locale) : ''
-  const body =
+  const rateText = rate !== null ? formatRateCompact(rate, fiat, locale) : ''
+  const gap = judgement.vsAnchor ?? judgement.gapToBand ?? 0
+  const percent = formatPercent(gap, locale, 0)
+  const sentence =
     verdict === 'fair'
-      ? t('check.verdictBody.fair')
+      ? t('check.sentence.fair', { rate: rateText })
       : verdict === 'expensive'
-        ? t(buying ? 'check.verdictBody.expensiveBuy' : 'check.verdictBody.expensiveSell', { gap })
-        : t(buying ? 'check.verdictBody.tooGoodBuy' : 'check.verdictBody.tooGoodSell', { gap })
+        ? t(buying ? 'check.sentence.expensiveBuy' : 'check.sentence.expensiveSell', { percent, rate: rateText })
+        : t(buying ? 'check.sentence.tooGoodBuy' : 'check.sentence.tooGoodSell', { percent, rate: rateText })
 
   return (
-    <Card style={{ backgroundColor: palette.soft, borderColor: palette.bg, borderWidth: 2 }} testID={`verdict-${verdict}`}>
-      <Label>{t('check.verdictTitle')}</Label>
-      <View style={[styles.verdictPill, { backgroundColor: palette.bg }]}>
-        <Text style={styles.verdictText}>{t(`check.verdict.${verdict}`)}</Text>
-      </View>
-      <Text style={styles.body}>{body}</Text>
-
+    <>
+      <VerdictBlock
+        feedbackKey={verdict}
+        sentence={sentence}
+        settleMs={400}
+        testID={`verdict-${verdict}`}
+        tone={VERDICT_TONE[verdict]}
+        why={
+          <>
+            <Card testID="verdict-details">
+              {verdict === 'too-good' ? <Body>{t('check.scamBody')}</Body> : null}
+              {verdict !== 'fair' && judgement.gapToBandTotal !== null && judgement.gapToBand !== null ? (
+                <Body strong style={type.numeric} testID="gap-total">
+                  {t('check.gapTotal', {
+                    percent: formatSignedPercent(judgement.gapToBand, locale),
+                    total: formatTotal(Math.abs(judgement.gapToBandTotal), fiat, locale),
+                  })}
+                </Body>
+              ) : null}
+              {judgement.vsAnchor !== null ? <Muted style={type.numeric}>{t('check.vsAnchor', { percent: formatSignedPercent(judgement.vsAnchor, locale) })}</Muted> : null}
+              {judgement.vsExchanges !== null ? (
+                <Muted style={type.numeric}>{t('check.vsExchanges', { percent: formatSignedPercent(judgement.vsExchanges, locale) })}</Muted>
+              ) : null}
+              <CoinGeckoAttribution />
+            </Card>
+            {band ? <RateCard asset={amountAsset === 'USD' ? 'USDT' : amountAsset} coin={coin} fiat={fiat} offer={rate} testID="deal-rate-card" /> : null}
+          </>
+        }
+        word={t(`check.verdict.${verdict}`)}
+      />
       {judgement.totalFiat !== null && judgement.totalUsd !== null ? (
-        <View style={styles.totals}>
-          <Total
-            label={buying ? t('check.youPay') : t('check.youGet')}
-            value={formatTotal(judgement.totalFiat, fiat, locale)}
-          />
-          <Total
-            label={buying ? t('check.youGet') : t('check.youSend')}
-            value={formatUsd(judgement.totalUsd, amountAsset, locale)}
-          />
-        </View>
+        <Card testID="deal-totals">
+          <View style={styles.totals}>
+            <Total label={buying ? t('check.youPay') : t('check.youGet')} value={formatTotal(judgement.totalFiat, fiat, locale)} />
+            <Total label={buying ? t('check.youGet') : t('check.youSend')} value={formatUsd(judgement.totalUsd, amountAsset, locale)} />
+          </View>
+        </Card>
       ) : null}
-
-      {verdict !== 'fair' && judgement.gapToBandTotal !== null && judgement.gapToBand !== null ? (
-        <Text style={styles.bodyStrong} testID="gap-total">
-          {t('check.gapTotal', {
-            percent: formatSignedPercent(judgement.gapToBand, locale),
-            total: formatTotal(Math.abs(judgement.gapToBandTotal), fiat, locale),
-          })}
-        </Text>
-      ) : null}
-      {band ? (
-        <Muted>
-          {t('check.fairRange', { high: formatRate(band.high, fiat, locale), low: formatRate(band.low, fiat, locale) })}
-        </Muted>
-      ) : null}
-      {judgement.vsAnchor !== null ? (
-        <Muted>{t('check.vsAnchor', { percent: formatSignedPercent(judgement.vsAnchor, locale) })}</Muted>
-      ) : null}
-      {judgement.vsExchanges !== null ? (
-        <Muted>{t('check.vsExchanges', { percent: formatSignedPercent(judgement.vsExchanges, locale) })}</Muted>
-      ) : null}
-      <CoinGeckoAttribution />
-    </Card>
+    </>
   )
 }
 
 function Total({ label, value }: { label: string; value: string }) {
+  const styles = useStyles()
   return (
-    <View style={styles.flex}>
+    <View style={styles.total}>
       <Label>{label}</Label>
-      <Text adjustsFontSizeToFit numberOfLines={1} style={styles.totalValue}>
-        {value}
-      </Text>
+      <Text style={styles.totalValue}>{value}</Text>
     </View>
   )
 }
 
-const styles = StyleSheet.create({
-  body: { ...font.body, color: colors.text },
-  bodyStrong: { ...font.bodyStrong, color: colors.text },
-  content: { gap: space.lg, padding: space.lg, paddingBottom: space.xxl },
+const useStyles = makeStyles((c) => ({
   examples: { gap: space.sm, marginTop: space.sm },
   field: {
-    ...font.heading,
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: radius.sm,
+    ...type.amount,
+    backgroundColor: c.card,
+    borderColor: c.controlBorder,
+    borderRadius: radius.input,
     borderWidth: 1.5,
-    color: colors.text,
-    minHeight: TOUCH + 4,
+    color: c.ink,
+    minHeight: TOUCH + 8,
     paddingHorizontal: space.md,
   },
   flex: { flex: 1, gap: space.xs },
-  heading: { ...font.heading, color: colors.text },
+  heading: { ...type.title, color: c.ink },
   input: {
-    ...font.body,
-    backgroundColor: colors.bg,
-    borderColor: colors.border,
-    borderRadius: radius.sm,
+    ...type.body,
+    backgroundColor: c.paper,
+    borderColor: c.controlBorder,
+    borderRadius: radius.input,
     borderWidth: 1.5,
-    color: colors.text,
+    color: c.ink,
     minHeight: 96,
     padding: space.md,
     textAlignVertical: 'top',
   },
   row: { flexDirection: 'row', gap: space.md },
-  safe: { backgroundColor: colors.bg, flex: 1 },
-  scam: { backgroundColor: colors.dangerSoft, borderColor: colors.danger, borderWidth: 2 },
-  subtitle: { ...font.body, color: colors.textMuted },
-  title: { ...font.title, color: colors.text },
-  totalValue: { ...font.title, color: colors.text },
-  totals: { flexDirection: 'row', gap: space.md, marginVertical: space.xs },
-  verdictPill: { alignSelf: 'flex-start', borderRadius: radius.pill, paddingHorizontal: space.lg, paddingVertical: space.sm },
-  verdictText: { ...font.heading, color: colors.onPrimary },
-})
+  safe: { backgroundColor: c.paper, flex: 1 },
+  subtitle: { color: c.inkMuted },
+  total: { flexGrow: 1, gap: space.xs, minWidth: 140 },
+  totalValue: { ...type.amount, color: c.ink },
+  totals: { flexDirection: 'row', flexWrap: 'wrap', gap: space.lg },
+}))
