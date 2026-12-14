@@ -1,6 +1,7 @@
 import { getBase58Decoder } from '@solana/kit'
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router'
 import { useKeepAwake } from 'expo-keep-awake'
+import { StatusBar } from 'expo-status-bar'
 import { useEffect, useMemo, useState } from 'react'
 import { ScrollView, Text, useWindowDimensions, View } from 'react-native'
 import { QrCode } from '@/components/qr-code'
@@ -143,6 +144,7 @@ export function WitnessRequestScreen() {
   return (
     <ScrollView contentContainerStyle={[screenContent, styles.deepContent]} style={styles.deep}>
       <KeepAwake />
+      <StatusBar style="light" />
       <JudgeBanner onDeep />
       <View style={styles.amountBlock}>
         <Text style={styles.amount} testID="qr-amount">

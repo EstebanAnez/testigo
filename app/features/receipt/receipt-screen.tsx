@@ -232,6 +232,6 @@ const useStyles = makeStyles((c) => ({
   big: { ...type.amountXl, color: c.ink },
   heading: { ...type.title, color: c.ink },
   proof: { gap: space.sm },
-  row: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, justifyContent: 'space-between', minHeight: 48 },
+  row: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, justifyContent: 'space-between' },
   screen: { backgroundColor: c.paper, flex: 1 },
 }))

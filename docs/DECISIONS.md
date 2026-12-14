@@ -157,3 +157,15 @@ One entry per decision: what was decided, the options considered, and why. Newes
 - **Decision:** the Witness amount defaults to 1 USDC, so the short payment is 0.8 and a full judge run costs 1.8 devnet USDC instead of 9. Supersedes the 5 USDC default.
 - **Options:** keep 5 (9 per run, about 2 judges per faucet request); 1 (1.8 per run, about 11); lower still (0.1), which reads less clearly on screen.
 - **Why:** the Circle faucet gives 20 USDC every 2 hours and the payer is shared by every judge. 1 and 0.8 are still clear on screen, and the short payment stays an exact 4/5 in base units.
+
+## 2026-12-14: Design system
+
+- **Decision:** one theme file (`app/constants/theme.ts`) holds every color, for light and dark; the app follows the device theme and starts light. Inter and JetBrains Mono are embedded at build time with the expo-font config plugin (one family per weight, no `fontWeight`). Components read colors through `makeStyles` and `useTheme`.
+- **Options:** a styling library (Uniwind, Tamagui); loading fonts at runtime with `useFonts`; keeping the single light palette.
+- **Why:** no new styling library was needed for one palette per scheme. Embedded fonts render on the first frame with no loading state. A grep for hex values outside the theme file is the check that nothing drifts.
+
+## 2026-12-14: Verdict wording and status mapping
+
+- **Decision:** "Expensive" and "Too good to be true" sentences quote the gap to the CoinGecko anchor price (the "fair price"), rounded to whole percent. Fake token compares the received mint with CoinGecko's mainnet USDT mint, with a note that devnet uses a stand-in. "Nothing arrived" and "check failed" use the caution status, not danger. In the judge sheet only the honest payer is a primary button. Every differing group of four characters is highlighted in the address comparison. Haptics wait 400 ms on Check a deal so typing does not buzz on every keystroke.
+- **Options:** quoting the gap to the band edge (smaller, harder to explain); danger for every non-real result; highlighting only the first differing group.
+- **Why:** one number people can check against the rate card. Danger is reserved for "do not hand anything over". The spec says the safe choice is the big button.
