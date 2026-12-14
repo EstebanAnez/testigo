@@ -134,3 +134,14 @@ One entry per decision: what was decided, the options considered, and why. Newes
 
 - **Decision:** `resolveProxyUrl` ignores a plain-http `EXPO_PUBLIC_PROXY_URL` in release builds (`__DEV__` false), so `http://10.0.2.2:8787` can only reach development builds.
 - **Why:** a release APK accidentally built with the local override would silently show "offline" to every judge.
+
+## 2026-12-13: Proxy entry on Vercel
+
+- **Decision:** the app factory lives in `src/create-app.ts`; `src/index.ts` imports the `Hono` type and default-exports the app; `tsconfig.json` sets `typeRoots: ["./node_modules/@types"]`.
+- **Options considered:** a `vercel.json` with explicit functions; precompiling to JavaScript; downgrading TypeScript.
+- **Why:** Vercel's Hono preset picks the first of `app`, `index`, `server`, `src/app`, `src/index`, `src/server`, requires that file to import `hono` itself, and compiles through a temporary tsconfig in `/tmp` that extends ours, so type roots must be anchored to the proxy folder. Each failure was reproduced locally before the fix.
+
+## 2026-12-13: Judge demo amount and impostor mint
+
+- **Decision:** the Witness amount defaults to 5 USDC. The impostor "Tether USD" mint (`H3Jtr6FCnQCrMKqAKJTSK4YWTSLk757i2Co42LSEZyec`, Token-2022) is committed in `proxy/src/demo/config.ts`; `DEMO_IMPOSTOR_MINT` can still override it.
+- **Why:** each full judge run costs 9 test USDC (5 honest + 4 short), and the Circle faucet hands out 20 at a time. The mint address is public, so committing it means a redeploy is enough and no Vercel setting can drift from the code.
