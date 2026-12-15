@@ -16,6 +16,7 @@ import { formatDecimalString, type AppLocale } from '@/utils/format'
 import { formatError } from '@/utils/format-error'
 import { proxyApi } from '@/utils/proxy-client'
 import { ACTIVE_CLUSTER, coinIdFor, type RealToken, type WitnessAsset } from './cluster-config'
+import { SGT_SIGNAL_ENABLED, sgtSignalKey } from './sgt-signal'
 import { readMintIdentity, type WatchResult } from './witness-chain'
 import { formatBaseUnits } from './witness-core'
 
@@ -135,6 +136,30 @@ function useMintIdentity(mint: string | null) {
   })
 }
 
+/**
+ * The payer's Seeker Genesis Token status. Information only: it never changes the verdict, and while
+ * loading or when the check fails it shows nothing.
+ */
+function PayerSgt({ payer }: { payer: string | null }) {
+  const { t } = usePreferences()
+  const sgt = useQuery({
+    enabled: SGT_SIGNAL_ENABLED && payer !== null,
+    queryFn: () => proxyApi.sgt(payer!),
+    queryKey: ['sgt', payer],
+    retry: 1,
+    staleTime: 10 * 60_000,
+  })
+  const key = sgtSignalKey(sgt.isError ? undefined : sgt.data?.data, payer)
+  if (!key) return null
+  return (
+    <>
+      <Label>{t('sgt.label')}</Label>
+      <Body testID="payer-sgt">{t(key)}</Body>
+      <Muted>{t('sgt.note')}</Muted>
+    </>
+  )
+}
+
 /** The verdict for a payment: real dollars, fake token, short amount, failed or nothing received. */
 export function WitnessResultView({
   result,
@@ -163,6 +188,7 @@ export function WitnessResultView({
       <Muted>{confirmed ? t('witness.confirmed', { status: result.confirmation ?? '' }) : t('witness.confirming')}</Muted>
       <ExternalLink label={t('witness.explorer')} testID="result-explorer" url={explorerTxUrl(result.signature)} />
       <DevnetNote />
+      <PayerSgt payer={result.sender} />
     </>
   )
 

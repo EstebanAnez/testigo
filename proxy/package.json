@@ -15,6 +15,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@solana-mobile/skr-genesis-token": "1.0.1",
     "@solana-program/system": "^0.16.0",
     "@solana-program/token": "^0.18.0",
     "@solana-program/token-2022": "^0.20.2",

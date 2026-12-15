@@ -12,6 +12,7 @@ import {
   type CoinId,
 } from './config.js'
 import { registerDemoRoutes, type DemoDeps } from './demo/routes.js'
+import { registerSgtRoute, type SgtDeps } from './sgt.js'
 import { summarize } from './stats.js'
 import { DEFAULT_FILTER, filterTickers, type UpstreamTicker } from './tickers.js'
 import {
@@ -33,6 +34,8 @@ export interface AppDeps {
   now?: () => Date
   /** Judge mode (devnet). Without a chain the demo endpoints answer 503 demo_disabled. */
   demo?: DemoDeps
+  /** Read-only mainnet check for Seeker Genesis Tokens. Without it /sgt answers 503 sgt_disabled. */
+  sgt?: Omit<SgtDeps, 'cache'>
 }
 
 const HEALTH_PAYER_TIMEOUT_MS = 4_000
@@ -107,7 +110,7 @@ export function createApp(deps: AppDeps) {
 
   const app = new Hono()
 
-  app.get('/', (c) => c.json({ name: 'testigo-proxy', endpoints: ['/health', '/rate', '/history', '/tickers', '/token-report', '/demo/info', '/demo/fund', '/demo/pay', '/demo/cosign'] }))
+  app.get('/', (c) => c.json({ name: 'testigo-proxy', endpoints: ['/health', '/rate', '/history', '/tickers', '/token-report', '/sgt/:address', '/demo/info', '/demo/fund', '/demo/pay', '/demo/cosign'] }))
 
   app.get('/health', async (c) => {
     c.header('Cache-Control', 'no-store')
@@ -232,6 +235,7 @@ export function createApp(deps: AppDeps) {
   })
 
   const demo = registerDemoRoutes(app, deps.demo ?? {})
+  registerSgtRoute(app, { ...deps.sgt, cache })
 
   app.notFound((c) => {
     c.header('Cache-Control', 'no-store')

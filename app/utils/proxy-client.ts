@@ -3,7 +3,7 @@ import { AppConfig } from '@/constants/app-config'
 /** Every proxy response has this envelope (see proxy/src/envelope.ts). */
 export interface ProxyEnvelope<T> {
   data: T
-  source: 'CoinGecko API'
+  source: 'CoinGecko API' | 'Solana mainnet'
   fetchedAt: string
   cached: boolean
 }
@@ -133,6 +133,13 @@ export interface TokenReportData {
   sample: (OnchainTokenReport & { label: string }) | null
 }
 
+/** Whether a public address holds a Seeker Genesis Token on mainnet. Information only. */
+export interface SgtData {
+  address: string
+  cluster: 'mainnet'
+  holdsSgt: boolean
+}
+
 export interface DemoInfo {
   enabled: boolean
   cluster: 'devnet'
@@ -165,4 +172,5 @@ export const proxyApi = {
   tickers: (coin: string, vs: string) => proxyGet<TickersData>('/tickers', { coin, vs }),
   tokenReport: (expected: 'tether' | 'usd-coin', received: string) =>
     proxyGet<TokenReportData>('/token-report', { expected, received }),
+  sgt: (wallet: string) => proxyGet<SgtData>(`/sgt/${encodeURIComponent(wallet)}`, {}),
 }

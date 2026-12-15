@@ -260,6 +260,11 @@ const en = {
   'receipt.memoLink': 'Open the memo transaction',
   'receipt.share': 'Share receipt',
 
+  'sgt.label': 'Payer’s wallet',
+  'sgt.holds': 'Holds a Seeker Genesis Token (one per Seeker phone)',
+  'sgt.none': 'No Seeker Genesis Token',
+  'sgt.note': 'Information only, read from Solana mainnet. It does not change the verdict.',
+
   'deals.title': 'Your deals',
   'deals.intro': 'Payments you witnessed, kept only on this phone.',
   'deals.emptyTitle': 'No deals yet',
@@ -540,6 +545,11 @@ const es: Strings = {
   'wallet.handoff': 'Esperando a tu billetera',
   'receipt.memoLink': 'Abrir la transacción memo',
   'receipt.share': 'Compartir recibo',
+
+  'sgt.label': 'Billetera de quien pagó',
+  'sgt.holds': 'Tiene un Seeker Genesis Token (uno por teléfono Seeker)',
+  'sgt.none': 'Sin Seeker Genesis Token',
+  'sgt.note': 'Solo informativo, leído de Solana mainnet. No cambia el veredicto.',
 
   'deals.title': 'Tus tratos',
   'deals.intro': 'Pagos que verificaste, guardados solo en este teléfono.',
