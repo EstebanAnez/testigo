@@ -28,6 +28,8 @@ More screenshots: [Today, Real dollars and Short amount](docs/dapp-store/screens
 
 1. **Install** the APK from the [latest GitHub release](https://github.com/EstebanAnez/testigo/releases/latest) on an Android phone or emulator. Testigo needs a Mobile Wallet Adapter wallet: on an emulator, install Solana Mobile's Fake Wallet with `npx solana-mobile@latest device install fakewallet`.
 2. **Open** Testigo. **Today** shows the fair USDT range in ARS from live CoinGecko data.
+
+   If Today says No internet right after the emulator starts, tap Try again.
 3. **Check a deal:** tap the example "Vendo 1000 usdt a 1.420, solo hoy", or share any chat message to Testigo from Android's share sheet. The verdict is *Too good to be true*.
 4. **Connect:** open the **Witness** tab and tap **Connect with Seeker**, then approve in the wallet. Fake Wallet shows "Verification failed" there: that is expected, because the app's identity link is this GitHub page. Judge mode (on by default on devnet) adds 0.02 devnet SOL for fees the first time.
 5. **The three judge buttons:** keep the amount at 1 and tap **Show payment QR**, then **Simulate the payer** below the QR:
