@@ -243,3 +243,15 @@ One entry per decision: what was decided, the options considered, and why. Newes
 - **Decision:** the store values live in `docs/dapp-store/SUBMIT.md` and `listing.md`, ready to paste into the Publisher Portal.
 - **Options:** writing the `config.yaml` that older CLI versions used.
 - **Why:** the current CLI (1.0.1) does not read one, and older versions no longer work, so the file would do nothing.
+
+## 2026-12-15: Bolivianos and Uruguayan pesos from CoinGecko's global price
+
+- **Decision:** BOB and UYU are in the currency picker. Their range is CoinGecko's price with the existing 4% margin for "no local evidence", with a note that no local exchange reports them, and no chart.
+- **Checked first:** CoinGecko priced USDT at 12.01 BOB and 41.49 UYU; the official rates were 11.87 (Banco Central de Bolivia, Dec 15) and about 41.5 (Uruguay interbank, Dec 14). CoinGecko added both on Oct 20, 2026 to `/simple/price`, not to `/market_chart` or `/simple/supported_vs_currencies`.
+- **Options:** leaving them out; matching exchange tickers by symbol (rejected: Gate and KuCoin list a crypto token called BOB at about $0.001, which would corrupt the range).
+- **Why:** Bolivia is one of the two countries Testigo is written for.
+
+## 2026-12-15: A peg check that only informs
+
+- **Decision:** `/rate` asks for `usd` in the same CoinGecko call. More than 1% away from $1 shows a calm warning on Today and Check a deal; otherwise one small line on the price card. It never changes a verdict.
+- **Not built:** mint authority, freeze authority and honeypot flags in the impostor report. For the lookalike sample CoinGecko returns null, null and "unknown", so there is nothing to show; for real USDT it returns "yes" for both authorities, which would read as a warning.

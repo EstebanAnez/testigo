@@ -20,7 +20,7 @@ The seller usually has one phone, one chat and a few seconds to decide.
 
 Testigo has three main screens:
 
-1. **Today:** the fair USDT or USDC range in the local currency (ARS, BRL, MXN, CLP, EUR), from CoinGecko's price and the local exchange tickers, with a 30-day chart.
+1. **Today:** the fair USDT or USDC range in the local currency (ARS, BOB, BRL, MXN, CLP, UYU, EUR), from CoinGecko's price and the local exchange tickers, with a 30-day chart. Bolivia and Uruguay have no local exchange data, so their range uses CoinGecko's global price only, and the app says so.
 2. **Check a deal:** paste or share the chat message ("Vendo 1000 usdt a 1.420, solo hoy"). Testigo reads it, Spanish number formats and slang included, and answers *Fair*, *Expensive* or *Too good to be true*.
 3. **Witness:** show a Solana Pay QR for the exact amount. Testigo watches the chain and answers *Real dollars*, *Fake token* (with an impostor report: what arrived next to the CoinGecko-verified token) or *Short amount*. After a real payment, both sides can sign a receipt whose hash is anchored in a devnet memo.
 
@@ -32,7 +32,7 @@ Without CoinGecko data there is no fair range, no price verdict and no impostor 
 
 | CoinGecko endpoint | What it powers |
 | --- | --- |
-| `/simple/price` | The reference price and 24 h change on Today and in Check a deal |
+| `/simple/price` | The reference price and 24 h change on Today and in Check a deal, and a warning when USDT or USDC drifts more than 1% from $1 |
 | `/coins/{id}/tickers` | The fair range: local exchange prices, with stale and anomalous ones removed, then the median and quartiles |
 | `/coins/tether/market_chart` | The 30-day chart on Today |
 | `/simple/supported_vs_currencies` | Rejecting currencies CoinGecko does not support |
@@ -63,7 +63,7 @@ Everything in the repository, from the first commit on Dec 12, 2026, starting fr
 - the Android app (Today, Check a deal with share intake, Witness with live verdicts, the impostor report, the signed and anchored receipt, the on-phone deal history, Spanish and English, the brand kit);
 - the CoinGecko proxy on Vercel, with caching, validation and a judge mode that simulates the payer on devnet;
 - devnet scripts for the demo payer and the impostor token;
-- tests and CI: 254 app tests and 82 proxy tests.
+- tests and CI: 276 app tests and 85 proxy tests.
 
 ## What's next
 

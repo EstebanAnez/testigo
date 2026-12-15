@@ -71,10 +71,11 @@ A small proxy in [`proxy/`](proxy) keeps the CoinGecko API key off the phone. It
 
 | Proxy endpoint | CoinGecko endpoint | Powers |
 | --- | --- | --- |
-| `GET /rate?vs=ars` | `/simple/price` (tether, usd-coin) | Today and Check a deal: USDT and USDC price in local currency, 24 h change |
+| `GET /rate?vs=ars` | `/simple/price` (tether, usd-coin; local currency and usd in one call) | Today and Check a deal: USDT and USDC price in local currency, 24 h change |
+| | same call, the `usd` price | **Dollar peg check:** a warning on Today and Check a deal when USDT or USDC is more than 1% away from $1, otherwise "On its $1 peg" |
 | `GET /history?vs=ars&days=30` | `/coins/tether/market_chart` | Today: 30-day chart |
 | `GET /tickers?coin=tether&vs=ars` | `/coins/{id}/tickers` | Today and the fair range: local exchange prices (stale and anomalous ones removed), median, p25, p75 |
-| (validation) | `/simple/supported_vs_currencies` | Rejects currencies CoinGecko does not support (cached daily) |
+| (validation) | `/simple/supported_vs_currencies` | Rejects currencies CoinGecko does not support (cached daily). `bob` and `uyu` skip it: CoinGecko [prices them on `/simple/price`](https://docs.coingecko.com/docs/fiat-currencies-support) but leaves them out of this list |
 | `GET /token-report?expected=tether&received=<mint>` | `/coins/{id}` | Impostor report: the verified token's name, mainnet mint, price and market data |
 | | `/onchain/networks/solana/tokens/{mint}/info` | Impostor report: holders, top-10 concentration, verified flag, linked CoinGecko coin. A 404 means "not tracked by CoinGecko", a red flag |
 | | `/onchain/networks/solana/tokens/{mint}?include=top_pools` | Impostor report: price and first pool date of a real mainnet lookalike, shown as a labeled sample |
@@ -133,13 +134,15 @@ npm test
 
 All code in this repository was written during the hackathon, starting from Solana Mobile's `expo-kit-minimal` template. Verified on an Android 16 emulator (Pixel 8 profile) with live CoinGecko data, on debug builds through the local proxy and on the release APK through the hosted proxy; screenshots are in [`docs/evidence/`](docs/evidence).
 
-- **Today:** the fair range for USDT or USDC in ARS, BRL, MXN, CLP or EUR. It also shows:
+- **Today:** the fair range for USDT or USDC in ARS, BOB, BRL, MXN, CLP, UYU or EUR. It also shows:
   - the CoinGecko price and its 24 h change;
   - how far local exchanges trade from it;
   - a 30-day chart;
   - the local exchange evidence.
 
   The range widens when fewer than 3 exchanges report.
+- **Bolivia and Uruguay (v1.2.1):** CoinGecko has no local exchange prices and no price history in BOB or UYU, so the range is its global price plus a 4% margin. The app says so and shows no chart (`v121-today-bob-en.png`). On Dec 15, 2026 CoinGecko's USDT price was 12.01 BOB, against an official rate of 11.87.
+- **Dollar peg check (v1.2.1):** the warning was seen only with a simulated $0.97 price, because both coins are on their peg.
 - **Check a deal:** paste or share an offer. Testigo reads the side, amount, rate, coin and currency, including Spanish number formats and slang. You can fix any field. The verdict is Fair, Expensive or Too good to be true, with totals and the gap. When you are the one receiving dollars, the verdict leads into Witness with the deal's amount.
 - **Share intake:** Testigo appears in Android's share sheet for text.
 - **Witness** (`m3-witness-tab-en.png`, `m3-qr-en.png`):
@@ -165,7 +168,7 @@ All code in this repository was written during the hackathon, starting from Sola
   - the payer secret is never logged or returned (tested).
 - **Spanish and English** throughout. The app follows the device language and remembers the ES/EN toggle.
 - **Branding (v1.1.0):** the brand kit in [`docs/testigo-brand-kit/`](docs/testigo-brand-kit) is used for the app icon, the Android adaptive and themed icon, the splash and the dApp Store icon and banner. The animated mark (`HalvesMark`) joins on the splash handoff and on *Real dollars* and *Fair*, misses on *Fake token* and *Too good*, stops short on *Short amount* and *Expensive*, and breathes while Witness watches the chain, with haptics; with reduced motion it only cross-fades. Illustrations sit on the verdicts, the Witness intro and waiting state, the Receipt, and the Today loading, offline and empty states (each with a retry button). Screenshots: [`docs/evidence/brand/`](docs/evidence/brand). The developer screen exists in debug builds only.
-- **Quality:** strict TypeScript, 254 app tests and 82 proxy tests. The tests cover the offer parser, verdicts, the Solana Pay URL, transfer classification against a real devnet transaction, receipt hashing and the judge guards. CI runs typecheck, lint and tests.
+- **Quality:** strict TypeScript, 276 app tests and 85 proxy tests. The tests cover the offer parser, verdicts, the Solana Pay URL, transfer classification against a real devnet transaction, receipt hashing and the judge guards. CI runs typecheck, lint and tests.
 
 ## Not built yet
 
