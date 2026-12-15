@@ -228,3 +228,10 @@ Status 2026-12-13: payer created; scripts written and typechecked; the mint, tra
   - Fixed in the docs: the honest buyer now comes last, because **New request** discards the screen the receipt starts from; Fake Wallet's "Verification failed" explained; the GeckoTerminal score (fetched, never shown) and Sign in with Solana (debug builds only) no longer claimed.
   - No key or keypair in the APK or in the git history. All links answer 200.
   - Clip `c11-your-deals.mp4` recorded on v1.2.0.
+- 2026-12-15, more CoinGecko data (release v1.2.1, versionCode 5):
+  - BOB and UYU added after checking CoinGecko's USDT price against the local rate: 12.01 BOB against the Banco Central de Bolivia's 11.87 (+1.2%), and 41.49 UYU against about 41.5 interbank. No exchange reports a USDT pair in either, so the range comes from the global price alone and the app says so.
+  - Dollar peg check: a warning on Today and Check a deal when USDT or USDC is more than 1% away from $1, and "On its $1 peg" otherwise. The warning was seen with a simulated $0.97 price only.
+  - Not added: mint authority, freeze authority and honeypot lines in the impostor report. CoinGecko returns nothing useful for the lookalike sample, and "yes" for the real USDT.
+  - Proxy deployed; every live route checked.
+  - Clean install run on the signed v1.2.1 APK (wiped emulator): Today in ARS and BOB, the example offer, "Vendo 100 usdt a 12,5" (Expensive, 4% above), Fake token, Short amount, Real dollars, receipt signed, cosigned and anchored (finalized, hash matches), Your deals. 276 app tests, 85 proxy tests. 1.8 USDC spent; payer left with 10.1.
+  - **Next:** publish the v1.2.1 draft, cut the video, submit.
