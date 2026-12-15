@@ -9,11 +9,9 @@
 
 Testigo ("witness") is a native Android app for the Solana Seeker that protects people who trade dollars person to person in Latin America. It tells you whether a USDT rate is fair from live CoinGecko data, then watches Solana while you get paid and calls out fake tokens and short payments before you hand over cash.
 
-**Built during the hackathon (first commit Dec 12, 2026)** for the Superteam × CoinGecko Long Tail hackathon (Seeker Mobile Apps track).
+[![Testigo demo video](https://img.youtube.com/vi/mo7wvjigmIk/maxresdefault.jpg)](https://youtu.be/mo7wvjigmIk)
 
 **Demo video:** [Watch the 3-minute demo](https://youtu.be/mo7wvjigmIk)
-
-> Status: hackathon build on **Solana devnet**. Test tokens are worthless. Everything under [Built](#built-during-the-hackathon) was run on an Android emulator; planned work is under [Not built yet](#not-built-yet).
 
 <p>
   <img src="docs/dapp-store/screenshots/2-check-a-deal.png" width="200" alt="Check a deal: too good to be true">
@@ -22,9 +20,11 @@ Testigo ("witness") is a native Android app for the Solana Seeker that protects 
   <img src="docs/dapp-store/screenshots/7-receipt.png" width="200" alt="Receipt: both signatures verified, anchored on Solana">
 </p>
 
-[![Testigo demo video](https://img.youtube.com/vi/mo7wvjigmIk/maxresdefault.jpg)](https://youtu.be/mo7wvjigmIk)
-
 More screenshots: [Today, Real dollars and Short amount](docs/dapp-store/screenshots), and [evidence from testing](docs/evidence).
+
+**Built during the hackathon (first commit Dec 12, 2026)** for the Superteam × CoinGecko Long Tail hackathon (Seeker Mobile Apps track).
+
+> Status: hackathon build on **Solana devnet**. Test tokens are worthless. Everything under [Built](#built-during-the-hackathon) was run on an Android emulator; planned work is under [Not built yet](#not-built-yet).
 
 ## Judge it in a few minutes
 
@@ -68,6 +68,8 @@ Take your time approving. Connect was tested with 60 s before tapping Approve an
 - **The address mismatch:** on *Fake token*, the expected USDT mint (verified by CoinGecko) and the received mint are shown side by side, with every differing group highlighted. The token's name says "Tether USD"; only the mint tells the truth.
 - **The verdicts** come from the chain, not from the payer's screen: Testigo finds the payment by its Solana Pay reference and checks mint, owner, amount and confirmation.
 - **The onchain receipt:** both signatures are verified on the phone, and the hash is anchored in a devnet memo (`testigo-receipt-v1:<hash>`) that anyone can check in Explorer.
+
+![How Testigo works](docs/images/how-it-works.png)
 
 ## How CoinGecko API is used
 
@@ -189,4 +191,4 @@ No accounts, ads, analytics or tracking. See the [privacy policy](docs/PRIVACY.m
 
 ## License
 
-Apache-2.0 (inherited from the Solana Mobile template; see `app/LICENSE`).
+[Apache-2.0](LICENSE), inherited from the Solana Mobile template.
