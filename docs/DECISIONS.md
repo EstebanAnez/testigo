@@ -255,3 +255,9 @@ One entry per decision: what was decided, the options considered, and why. Newes
 
 - **Decision:** `/rate` asks for `usd` in the same CoinGecko call. More than 1% away from $1 shows a calm warning on Today and Check a deal; otherwise one small line on the price card. It never changes a verdict.
 - **Not built:** mint authority, freeze authority and honeypot flags in the impostor report. For the lookalike sample CoinGecko returns null, null and "unknown", so there is nothing to show; for real USDT it returns "yes" for both authorities, which would read as a warning.
+
+## 2026-12-15: Image metadata removed
+
+- **Decision:** strip the embedded metadata from the brand kit (PNG and SVG) and its copies in `app/assets/brand/` and `docs/dapp-store/`. Esteban's call; it replaces the earlier choice to keep the kit's files unedited.
+- **Options:** keep the metadata; re-export the images; remove only the metadata blocks.
+- **Why:** removing only the blocks leaves the image data untouched. All 56 files were compared before and after: same pixels for the PNGs, same browser render for the SVGs.
