@@ -12,6 +12,9 @@ import {
   compileTransaction,
   createTransactionMessage,
   getBase58Decoder,
+  getBase64EncodedWireTransaction,
+  getSignatureFromTransaction,
+  getTransactionDecoder,
   getTransactionEncoder,
   Instruction,
   pipe,
@@ -22,6 +25,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Client, SolanaCluster } from '@wallet-ui/react-native-kit'
 import { createContext, PropsWithChildren, useContext, useMemo } from 'react'
 import { retryOnce, walletErrorCode, withWalletHandoff } from '@/modules/wallet-handoff'
+import { SIGN_TRANSACTIONS_FEATURE, signAndSubmitFresh, submitUntilConfirmed } from '@/utils/fresh-transaction'
 import { createFallbackClient } from '@/utils/rpc-fallback'
 
 export interface SeekerWalletAccount {
@@ -104,9 +108,9 @@ export function SeekerWalletProvider({
       identity,
       async sendTransactions(instructions) {
         const { address } = connected()
-        async function buildAndSend() {
-          // 'confirmed' is the newest usable blockhash: it gives a slow approval in the wallet the most time
-          // before the transaction expires (about 150 blocks).
+        // Fetched as late as Seeker Connect allows: it takes the payload before it opens the wallet session, and
+        // then authorizes silently with the saved token. A devnet blockhash lasts under 40 s.
+        async function build() {
           const { value: latestBlockhash } = await client.rpc.getLatestBlockhash({ commitment: 'confirmed' }).send()
           const transaction = pipe(
             createTransactionMessage({ version: 0 }),
@@ -115,14 +119,45 @@ export function SeekerWalletProvider({
             (message) => appendTransactionMessageInstructions(instructions, message),
             compileTransaction,
           )
-          const payload = new Uint8Array(getTransactionEncoder().encode(transaction))
-          const [signature] = await withWalletHandoff(async () => (await seeker()).signAndSendTransactions([payload]))
-          return getBase58Decoder().decode(signature)
+          return {
+            lastValidBlockHeight: latestBlockhash.lastValidBlockHeight,
+            payload: new Uint8Array(getTransactionEncoder().encode(transaction)),
+          }
         }
+
+        if (authorization?.capabilities.features.includes(SIGN_TRANSACTIONS_FEATURE)) {
+          // The wallet only signs (one prompt) and Testigo submits, so an approval that outlived the blockhash
+          // is noticed here and a fresh transaction is signed, without a wallet error in between.
+          return signAndSubmitFresh(
+            () =>
+              withWalletHandoff(async () => {
+                const wallet = await seeker()
+                const { lastValidBlockHeight, payload } = await build()
+                const [bytes] = await wallet.signTransactions([payload])
+                const signed = getTransactionDecoder().decode(bytes)
+                return {
+                  lastValidBlockHeight,
+                  signature: getSignatureFromTransaction(signed),
+                  wire: getBase64EncodedWireTransaction(signed),
+                }
+              }),
+            (signed) => submitUntilConfirmed(client, signed),
+          )
+        }
+
         // The wallet could not submit (usually an expired blockhash after a slow approval), so nothing landed:
         // build a fresh transaction once. A dropped session is not retried here, because the first one may
         // have landed; callers check the chain first.
-        return retryOnce(buildAndSend, (error) => walletErrorCode(error) === 'wallet-error')
+        return retryOnce(
+          () =>
+            withWalletHandoff(async () => {
+              const wallet = await seeker()
+              const { payload } = await build()
+              const [signature] = await wallet.signAndSendTransactions([payload])
+              return getBase58Decoder().decode(signature)
+            }),
+          (error) => walletErrorCode(error) === 'wallet-error',
+        )
       },
       async signIn(payload) {
         const client = await seeker()

@@ -17,6 +17,7 @@ import { ExternalLink, JudgeBanner, Mono } from '@/features/witness/witness-ui'
 import { formatDecimalString } from '@/utils/format'
 import { explorerTxUrl, findMemoSignature, isWalletSessionClosed, waitForConfirmation } from '@/utils/devnet'
 import { formatError } from '@/utils/format-error'
+import { TransactionNotSentError } from '@/utils/fresh-transaction'
 import { demoApi } from '@/utils/proxy-client'
 import { extractMessageSignature, verifyMessageSignature } from '@/utils/verify-signed-message'
 import {
@@ -148,6 +149,12 @@ export function ReceiptScreen() {
       try {
         signature = await wallet.sendTransactions([getAddMemoInstruction({ memo: receiptMemo(hex) })])
       } catch (reason) {
+        if (reason instanceof TransactionNotSentError) {
+          // Testigo already tried twice with a fresh transaction, and none of them can have landed.
+          setDropped('anchor')
+          setError(t(isWalletSessionClosed(reason) ? 'receipt.anchorDropped' : 'receipt.anchorExpired'))
+          return
+        }
         const code = (reason as { code?: string } | null)?.code
         if (code === 'wallet-error') {
           // The wallet could not submit it (most often an expired blockhash after a slow approval): nothing landed.
