@@ -225,3 +225,21 @@ One entry per decision: what was decided, the options considered, and why. Newes
 - **Options:** keep sign-and-send (Fake Wallet shows two screens for it, and the blockhash ages through both); drop Seeker Connect for plain Mobile Wallet Adapter to fetch the blockhash inside the session (gains a second or two: the authorize step is silent); a durable nonce (no expiry at all, but needs a nonce account per judge and a proxy change).
 - **Why:** a devnet blockhash was measured at 38 s, so no fetch timing can cover a 60 s approval; a second attempt can. Sign-only removes one prompt, and because the app is the only sender, a failed wallet step cannot have left a memo behind, so the retry never duplicates one. Seeker Connect takes the payload before it opens the session, so the blockhash is fetched immediately before that call.
 - **Not verified:** whether the Seeker's built-in wallet advertises `solana:signTransactions`; if not, it uses the sign-and-send path.
+
+## 2026-12-14: Your deals stays on the phone
+
+- **Decision:** every Witness verdict is saved with AsyncStorage (already a dependency), newest first, at most 200, one entry per transaction. The receipt's hash and memo are added once the memo is confirmed. Android backup is off (`android.allowBackup: false`).
+- **Options:** a server-side history (needs accounts and stores who paid whom); SQLite (a new library for a short list); rebuilding the list from the chain (cannot tell which payments were witnessed).
+- **Why:** sellers come back to look up a past payment, and the list names amounts and times, so it should not leave the phone. With backup on, Android would have copied it to the user's Google account, which made "only on this phone" false.
+
+## 2026-12-14: The Seeker Genesis Token is information, never a verdict
+
+- **Decision:** the proxy checks the payer's wallet on mainnet with `@solana-mobile/skr-genesis-token`, pinned at 1.0.1, caches the answer for 10 minutes and returns 503 when the check fails, which the app shows as nothing at all.
+- **Options:** checking from the phone (every phone would call a mainnet RPC, with no shared cache); raising or lowering a verdict with it; version 1.0.2 (published only hours earlier).
+- **Why:** holding the token says the wallet has a Seeker, not that the payer is honest, and a wallet without one is normal. The payer does not sign anything for Testigo, so this is a public fact about an address, not proof of who is paying.
+
+## 2026-12-14: No dApp Store config.yaml
+
+- **Decision:** the store values live in `docs/dapp-store/SUBMIT.md` and `listing.md`, ready to paste into the Publisher Portal.
+- **Options:** writing the `config.yaml` that older CLI versions used.
+- **Why:** the current CLI (1.0.1) does not read one, and older versions no longer work, so the file would do nothing.

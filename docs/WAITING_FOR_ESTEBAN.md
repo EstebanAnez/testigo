@@ -1,45 +1,37 @@
 # Waiting for Esteban
 
-Things only you can do, in the order to do them. Checked live on 2026-12-14, after the v1.1.1 build.
+Things only you can do, in the order to do them. Checked live on 2026-12-14 at 23:53 Central, after the v1.2.0 run.
 
 | Item | Status when checked |
 | --- | --- |
-| Demo wallet | 9.78 devnet SOL and 19.1 devnet USDC: about 10 full judge runs |
-| Proxy on Vercel | Up to date: `/health` shows the balances |
-| GitHub release `v1.1.0` | Published, Latest |
-| GitHub release `v1.1.1` | **Draft** (step 1) |
+| Demo wallet | 9.68 devnet SOL and 13.7 devnet USDC: about 7 full judge runs |
+| Proxy on Vercel | Up to date, including `/sgt/:address` |
+| GitHub release `v1.1.1` | Published, Latest |
+| GitHub release `v1.2.0` | **Draft** (step 1) |
 
-## 1. Review and publish v1.1.1
+## 1. Review and publish v1.2.0
 
 1. Open https://github.com/EstebanAnez/testigo/releases.
-2. Open the draft **Testigo v1.1.1**, read the notes, check that `testigo-1.1.1.apk` is attached.
-3. Keep **Set as the latest release** ticked and click **Publish release**. The README links to the latest release and describes v1.1.1's one-prompt memo, so publish before sending judges there.
+2. Open the draft **Testigo v1.2.0**, read the notes, and check that `testigo-1.2.0.apk` is attached.
+3. Tick **Set as the latest release** and click **Publish release**.
 
-## 2. Keep the demo wallet topped up while judges test
+Publish it before sending judges to the README: the README describes v1.2.0, and its download link goes to the latest published release.
+
+## 2. Cut the demo video and add its link
+
+1. Cut it from the clips in `docs/video-clips/v2/` (on this PC only, not committed). `CLIPS.md` there lists every length and key second.
+2. Replace the **Demo video** line at the top of `README.md` (look for `VIDEO_LINK`), and the same line at the end of `docs/SUBMISSION.md`.
+
+The clips were recorded on v1.1.1, so they do not show Your deals, the Seeker Genesis Token line, or the CoinGecko credit right under the Check a deal verdict.
+
+## 3. Submit before Dec 15, 5:59 PM Central
+
+Paste the answers from `docs/SUBMISSION.md` into the form.
+
+## 4. Keep the demo wallet topped up while judges test
 
 Follow [docs/JUDGE_MODE_OPS.md](JUDGE_MODE_OPS.md). Each full judge run spends 1.8 USDC.
 
-## 3. Decide: the brand kit SVG and the pre-commit hook
-
-`docs/testigo-brand-kit/logo/testigo-mark-light.svg` is not committed: the hook flags a base58-shaped string inside its embedded content-credentials metadata. Options: strip the `<metadata>` block from the file, or let the hook skip `<metadata>` in SVGs. Either is fine; the app does not use the file.
-
-## 4. Record the demo video
-
-Raw clips and stills are in `docs/video-clips/` (not committed); the list with durations is in `docs/video-clips/README.md`. The submission draft is `docs/SUBMISSION.md`: add the video link there.
-
 ## 5. Only if you want the Solana dApp Store listing (not needed for the hackathon)
 
-Listing assets are ready in `docs/dapp-store/` (seven screenshots in story order). Publishing needs things only you can create:
-
-1. A publisher keypair you generate yourself: `solana-keygen new --silent --outfile $HOME\.config\solana\publisher.json` (needs the Solana CLI installed globally, which needs your OK).
-2. Register at https://publish.solanamobile.com with that wallet, fund it with about 0.2 mainnet SOL (real money), create the listing for package `com.estebananez.testigo` and mint the App NFT.
-3. Create an API key under **Dashboard → Settings → API keys**.
-4. A privacy policy URL.
-
-## Done earlier
-
-- Proxy deployed (production `/health` shows the payer balances), v1.1.0 published, demo wallet topped up.
-- Slow approvals of the receipt memo: fixed in v1.1.1 without a durable nonce.
-- Release signing key backed up (`%USERPROFILE%\.testigo-keys`).
-- Demo wallet funded with devnet SOL; impostor mint created and committed.
-- Proxy deployed to Vercel with `COINGECKO_API_KEY` and `DEMO_PAYER_SECRET` as production secrets.
+Follow [docs/dapp-store/SUBMIT.md](dapp-store/SUBMIT.md). It needs an identity check, a terms of use page that does not exist yet, and about 0.2 mainnet SOL (real money).

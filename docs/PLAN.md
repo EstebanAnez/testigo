@@ -215,3 +215,11 @@ Status 2026-12-13: payer created; scripts written and typechecked; the mint, tra
   - Verified on the release APK: connect after 60 s; signMessage after 45 s; memo after 30 s (one prompt), 60 s then 30 s (anchored by the automatic second attempt), 50 s with a detour to Home (anchored by the second attempt), 60 s then 60 s ("Try again", which then anchored). Each anchored receipt left exactly one finalized memo.
   - Clean install (Testigo and Fake Wallet reinstalled): live prices 9.3 s, Real dollars 4.7 s, Short amount 4.7 s, Fake token 5.3 s, memo about 15 s after the tap. 241 app tests. 2.8 USDC spent; payer left with 19.1.
   - **Next:** publish the v1.1.1 draft, record the demo video.
+- 2026-12-14, raising the score against the track rubric (release v1.2.0, versionCode 4):
+  - Demo clips recorded on the published v1.1.1 APK, in English, with visible touches: ten clips, 14 verdict stills and `CLIPS.md` in `docs/video-clips/v2/` (gitignored). The release build has no Sign In With Solana and no Judge mode switch, so c01 shows connect only and c04 shows the Judge mode banner.
+  - README audit: added the one-line build window, the demo video placeholder and links to the remaining screenshots. In the app, the CoinGecko credit on Check a deal moved from inside Why? to right under the verdict.
+  - Your deals: verdicts and receipts kept on the phone, with Clear all; Android backup turned off.
+  - Seeker Genesis Token: `GET /sgt/:address` deployed, and a line under Why?. Checked live against two mainnet holder wallets (yes) and the demo payer (no). Not tested on a real Seeker, and the "holds" line was not seen in the app.
+  - dApp Store pack: `docs/PRIVACY.md`, `docs/dapp-store/SUBMIT.md`, listing corrected (short description cut to 47 characters). No `config.yaml`: the current CLI does not read one.
+  - Clean install run on the signed v1.2.0 APK (Testigo and Fake Wallet reinstalled): Today, share from Messages, connect, Fake token, Short amount, Real dollars, receipt signed, cosigned and anchored (finalized, hash matches), Your deals after a restart, Clear all, Spanish. 254 app tests, 82 proxy tests. Payer left with 13.7 USDC.
+  - **Next:** publish the v1.2.0 draft, cut the video, submit.

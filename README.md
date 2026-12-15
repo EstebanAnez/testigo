@@ -37,6 +37,7 @@ More screenshots: [Today, Real dollars and Short amount](docs/dapp-store/screens
 
    Each request is paid once: tap **New request** (or go back) before the next button.
 6. **The Receipt:** after *Real dollars*, tap **Create a signed receipt**. Sign with your wallet, ask the demo counterparty to sign, then **Anchor the hash**: the receipt's hash lands in a devnet memo you can open in Solana Explorer.
+7. **Your deals:** on the **Witness** tab, tap **Your deals** (top right) to see every verdict so far, with the receipt's hash and Explorer links.
 
 Each full run spends 1.8 worthless devnet USDC from the shared demo wallet (1 for the honest buyer, 0.8 for the short payment; the scammer case costs nothing). Please keep the amount at 1 so the supply lasts for every judge.
 
@@ -92,6 +93,10 @@ Market responses are cached for 60 seconds and token reports for 10 minutes. `/t
   - It then checks the mint, destination owner, amount and confirmation from the parsed transaction, for both Token and Token-2022.
 - **Memo anchoring:** the Receipt's SHA-256 hash goes into a devnet memo transaction (`testigo-receipt-v1:<hash>`) signed by the user's wallet. When the wallet can sign without sending (Fake Wallet can), Testigo submits it itself, so there is one prompt; otherwise the wallet signs and sends. Verified on devnet: the finalized memo carries the same hash as the screen.
 - **Slow wallet approvals:** each Mobile Wallet Adapter handoff runs under a short Android foreground service (a local Expo module, `app/modules/wallet-handoff`), so Android does not freeze Testigo and drop the wallet session while the wallet is in front. A dropped connect or signMessage is retried once automatically; an expired memo is rebuilt with a fresh blockhash, signed and sent once more.
+- **Seeker features:** under **Why?**, a verdict shows whether the payer's wallet holds a **Seeker Genesis Token** (one per Seeker phone).
+  - The proxy checks it on mainnet with Solana Mobile's `@solana-mobile/skr-genesis-token` (`GET /sgt/:address`, read-only, cached for 10 minutes).
+  - It is information only: it never changes a verdict, and if the check fails the line is not shown.
+  - The endpoint was checked live against mainnet wallets that hold the token and wallets that do not. In the app, only the "No Seeker Genesis Token" case was seen, because the demo payer holds none ([screenshot](docs/evidence/v120-seeker-genesis-token-en.png)). Not tested on a real Seeker.
 
 ## Setup
 
@@ -150,6 +155,7 @@ All code in this repository was written during the hackathon. Verified on an And
 - **Receipt:** after *Real dollars*, you sign the deal's SHA-256 hash with your wallet, the demo counterparty cosigns, both signatures are verified on the phone, the hash is anchored in a devnet memo and the receipt can be shared as text (`m3-release-receipt-anchored-en.png`, `m3-receipt-share-en.png`). If the network drops while confirming, the memo is kept and a **Check again** button appears.
 - **Share from a chat:** selecting an offer in a chat and sharing it opens Check a deal with the text filled in and the verdict shown (tested from Chrome's share sheet).
 - **Judge mode resilience:** `/health` and `/demo/info` report the demo wallet's devnet SOL and USDC, read once per 30 s however many judges ask (checked live on the local proxy, where 40 parallel requests all answered 200; the hosted proxy reports the same fields). The proxy and the app retry a devnet request on a second public endpoint (`devnet.rpcpool.com`) when the first one fails at the HTTP level, such as a rate limit (covered by tests; `devnet.rpcpool.com` was checked by hand for every method Testigo uses). The judge sheet shows a plain warning when the demo wallet runs low; this warning is covered by proxy tests but was not seen in the app, because the demo wallet has not run low.
+- **Your deals (v1.2.0):** each verdict (real, short or fake) is saved on the phone with its amount, token, time and Explorer link, plus the receipt's hash and memo once anchored. The list survives a restart, **Clear all** deletes it, and Android backup is off so it is not copied anywhere (`v120-your-deals-en.png`).
 - **Hosted proxy:** `https://testigo-proxy.vercel.app`, used by release builds.
 - **Judge mode backend:** `/demo/fund`, `/demo/pay` and `/demo/cosign`. They refuse to run unless the RPC's genesis hash is devnet. They also enforce:
   - at most 50 tokens and 0.02 SOL;
@@ -159,15 +165,19 @@ All code in this repository was written during the hackathon. Verified on an And
   - the payer secret is never logged or returned (tested).
 - **Spanish and English** throughout. The app follows the device language and remembers the ES/EN toggle.
 - **Branding (v1.1.0):** the brand kit in [`docs/testigo-brand-kit/`](docs/testigo-brand-kit) is used for the app icon, the Android adaptive and themed icon, the splash and the dApp Store icon and banner. The animated mark (`HalvesMark`) joins on the splash handoff and on *Real dollars* and *Fair*, misses on *Fake token* and *Too good*, stops short on *Short amount* and *Expensive*, and breathes while Witness watches the chain, with haptics; with reduced motion it only cross-fades. Illustrations sit on the verdicts, the Witness intro and waiting state, the Receipt, and the Today loading, offline and empty states (each with a retry button). Screenshots: [`docs/evidence/brand/`](docs/evidence/brand). The developer screen exists in debug builds only.
-- **Quality:** strict TypeScript, 241 app tests and 73 proxy tests. The tests cover the offer parser, verdicts, the Solana Pay URL, transfer classification against a real devnet transaction, receipt hashing and the judge guards. CI runs typecheck, lint and tests.
+- **Quality:** strict TypeScript, 254 app tests and 82 proxy tests. The tests cover the offer parser, verdicts, the Solana Pay URL, transfer classification against a real devnet transaction, receipt hashing and the judge guards. CI runs typecheck, lint and tests.
 
 ## Not built yet
 
-- **dApp Store submission:** the listing and screenshots are ready in [`docs/dapp-store/`](docs/dapp-store), but nothing has been submitted.
+- **dApp Store submission:** the listing, screenshots and [steps](docs/dapp-store/SUBMIT.md) are in [`docs/dapp-store/`](docs/dapp-store), but nothing has been submitted.
 - **A real Seeker device:** everything was tested on an emulator with Fake Wallet, not on a Seeker.
-- **`.skr` names and the Seeker Genesis Token badge:** not built and not tested.
+- **`.skr` names:** not built.
 - **Mainnet:** the mainnet USDT and USDC mints are configured, but Testigo runs on devnet only.
-- **Onboarding, a receipts history and an image share card:** the brand kit has art for them, but the app has none of these screens yet; receipts are shared as text.
+- **Onboarding and an image share card:** the brand kit has art for them, but the app has neither yet; receipts are shared as text. A past receipt cannot be reopened from Your deals, only its hash and links.
+
+## Privacy
+
+No accounts, ads, analytics or tracking. See the [privacy policy](docs/PRIVACY.md).
 
 ## License
 

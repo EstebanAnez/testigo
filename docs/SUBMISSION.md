@@ -24,6 +24,8 @@ Testigo has three screens:
 2. **Check a deal:** paste or share the chat message ("Vendo 1000 usdt a 1.420, solo hoy"). Testigo reads it, Spanish number formats and slang included, and answers *Fair*, *Expensive* or *Too good to be true*.
 3. **Witness:** show a Solana Pay QR for the exact amount. Testigo watches the chain and answers *Real dollars*, *Fake token* (with an impostor report: what arrived next to the CoinGecko-verified token) or *Short amount*. After a real payment, both sides can sign a receipt whose hash is anchored in a devnet memo.
 
+Every verdict is saved in **Your deals**, on the phone only, with its amount, time, Explorer link and receipt hash. That gives a seller a reason to come back: a record of every payment they checked.
+
 ## How CoinGecko is core
 
 Without CoinGecko data there is no verdict. A small proxy keeps the API key off the phone.
@@ -47,6 +49,7 @@ Every screen with CoinGecko data says "Data by CoinGecko API" with a link.
 - **signMessage** for the receipt: the user signs the deal hash, and both signatures are verified on the phone.
 - **Solana Pay** transfer requests with a fresh reference, found with `getSignaturesForAddress` and checked for mint, owner, amount and confirmation.
 - A **memo transaction**, signed by the user's wallet, anchors the receipt hash on devnet.
+- **Seeker Genesis Token:** under **Why?**, a verdict shows whether the payer's wallet holds one, checked on mainnet through the proxy with Solana Mobile's `@solana-mobile/skr-genesis-token`. Information only; not tested on a real Seeker.
 - Wallet handoffs survive a slow approval: Testigo keeps itself running while the wallet is open, and rebuilds an expired memo and retries once by itself before showing a "Try again" that keeps the deal.
 
 ## Why it only makes sense on a phone
@@ -57,16 +60,16 @@ The deal happens in a chat app and on the street. The offer arrives as a message
 
 Everything in the repository, from the first commit on Dec 12, 2026:
 
-- the Android app (Today, Check a deal with share intake, Witness with live verdicts, the impostor report, the signed and anchored receipt, Spanish and English, the brand kit);
+- the Android app (Today, Check a deal with share intake, Witness with live verdicts, the impostor report, the signed and anchored receipt, the on-phone deal history, Spanish and English, the brand kit);
 - the CoinGecko proxy on Vercel, with caching, validation and a judge mode that simulates the payer on devnet;
 - devnet scripts for the demo payer and the impostor token;
-- tests and CI: 241 app tests and 73 proxy tests.
+- tests and CI: 254 app tests and 82 proxy tests.
 
 ## What's next
 
 - Test on a real Seeker device (everything so far ran on an emulator with Fake Wallet).
 - Mainnet, after an audit of the transfer checks.
-- `.skr` names, onboarding, a receipts history and an image share card.
+- `.skr` names, onboarding and an image share card.
 - More local sources for the fair range where CoinGecko lists few local exchanges.
 
 ## Links
