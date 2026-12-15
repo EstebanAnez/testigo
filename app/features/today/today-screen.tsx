@@ -94,7 +94,8 @@ function MarketBody({ asset, coin, market }: { asset: Asset; coin: CoinMarket; m
   const { fiat, t } = usePreferences()
   const retry = <SecondaryButton label={t('state.retry')} onPress={market.refetch} testID="retry" />
 
-  if (market.loading) return <StateView illustration="fair-price" kind="loading" title={t('state.loading')} />
+  // One coin can arrive before the other: keep loading instead of flashing "no price".
+  if (market.loading || market.pending[asset === 'USDT' ? 'usdt' : 'usdc']) return <StateView illustration="fair-price" kind="loading" title={t('state.loading')} />
   if (!market.hasData && market.problem) {
     if (market.problem.kind === 'offline') {
       return <StateView action={retry} illustration="offline" kind="offline" title={t('state.offlineTitle')} />

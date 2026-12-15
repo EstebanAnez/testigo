@@ -41,6 +41,8 @@ export interface MarketState {
   /** Set when there is nothing to show; with `hasData` it means a refresh failed. */
   problem: MarketProblem | null
   hasData: boolean
+  /** True while this coin has no price yet but one of its requests is still running. */
+  pending: { usdt: boolean; usdc: boolean }
   updatedAt: number
   refetch: () => void
 }
@@ -73,6 +75,10 @@ export function useMarket(fiat: MarketFiat): MarketState {
     return {
       hasData,
       loading: !hasData && (rate.isPending || usdtTickers.isPending || usdcTickers.isPending) && !problem,
+      pending: {
+        usdc: !usdc.band && (rate.isPending || usdcTickers.isPending),
+        usdt: !usdt.band && (rate.isPending || usdtTickers.isPending),
+      },
       problem,
       refetch: () => {
         void rate.refetch()

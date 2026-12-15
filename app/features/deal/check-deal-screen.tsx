@@ -310,13 +310,14 @@ function VerdictSection({
               {judgement.vsExchanges !== null ? (
                 <Muted style={type.numeric}>{t('check.vsExchanges', { percent: formatSignedPercent(judgement.vsExchanges, locale) })}</Muted>
               ) : null}
-              <CoinGeckoAttribution />
             </Card>
             {band ? <RateCard asset={amountAsset === 'USD' ? 'USDT' : amountAsset} coin={coin} fiat={fiat} offer={rate} testID="deal-rate-card" /> : null}
           </>
         }
         word={t(`check.verdict.${verdict}`)}
       />
+      {/* The verdict sentence quotes the fair price, so the credit stays visible with Why? closed. */}
+      <CoinGeckoAttribution />
       {judgement.totalFiat !== null && judgement.totalUsd !== null ? (
         <Card testID="deal-totals">
           <View style={styles.totals}>
