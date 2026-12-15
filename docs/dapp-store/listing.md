@@ -22,7 +22,9 @@ Testigo
 
 ## Short description
 
-A witness for person-to-person dollar deals: fair rates, fake tokens and short payments caught on-chain.
+Fair dollar rates. Fake tokens caught on-chain.
+
+(47 characters; the limit is 50.)
 
 ## Long description
 
@@ -32,8 +34,9 @@ Buying or selling USDT and USDC with a stranger? Testigo is your witness.
 - **Check a deal:** paste or share an offer from WhatsApp ("Vendo 500 usdt a 1.560"). Testigo reads it and tells you if it is fair, expensive or too good to be true.
 - **Witness:** show the payer a Solana Pay QR for the exact amount. Testigo watches the chain and tells you, before you hand over cash, whether real dollars arrived, a fake token with the same name arrived, or the amount came up short.
 - **Receipt:** both sides sign the deal and its hash is anchored on Solana.
+- **Your deals:** every payment you witnessed stays on your phone, with its verdict and receipt.
 
-Spanish and English. Works with the Seeker's built-in wallet through Seeker Connect, or any Mobile Wallet Adapter wallet.
+Spanish and English. Connects through Seeker Connect, or any Mobile Wallet Adapter wallet.
 
 This build runs on Solana devnet. Its test tokens are worthless, and judge mode lets you simulate an honest buyer, a scammer and a short payment.
 
@@ -43,7 +46,7 @@ Data by CoinGecko API.
 
 Checked against the Solana Mobile publishing guide:
 
-- **App ID:** package `com.estebananez.testigo`, version `1.0.0`, `versionCode` 1 (in `app/app.json`).
+- **App ID:** package `com.estebananez.testigo`, version `1.2.0`, `versionCode` 4 (in `app/app.json`).
 - **Build:** a signed APK from `assembleRelease`, not an AAB. It is signed with the release key in `%USERPROFILE%\.testigo-keys`, outside the repo; the certificate subject is `CN=Testigo`, not the debug key. Check the certificate before every upload with `apksigner verify --print-certs`.
 - **No config file:** publishing CLI 1.0.1 and newer reads the listing from the publisher portal (publish.solanamobile.com) and only uploads versions. The listing text and assets above are entered in the portal.
 - **Not done (needs Esteban):**
@@ -51,4 +54,5 @@ Checked against the Solana Mobile publishing guide:
   - portal registration and App NFT, about 0.2 SOL on mainnet;
   - a `DAPP_STORE_API_KEY`.
 - **No dry run:** the CLI has no dry-run mode, and running it needs a publisher keypair and an API key. The listing has therefore not been validated by the CLI.
-- **Before submitting:** a privacy policy URL is required. Testigo stores no personal data on a server: the proxy sees only public wallet addresses and the requests it serves.
+- **Privacy policy:** [docs/PRIVACY.md](../PRIVACY.md).
+- **Steps:** [SUBMIT.md](SUBMIT.md).
