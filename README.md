@@ -9,11 +9,11 @@
 
 Testigo ("witness") is a native Android app for the Solana Seeker that protects people who trade dollars person to person in Latin America. It tells you whether a USDT rate is fair from live CoinGecko data, then watches Solana while you get paid and calls out fake tokens and short payments before you hand over cash.
 
-**Built from Dec 1, 2026**, for the Superteam × CoinGecko Long Tail hackathon (Seeker Mobile Apps track).
+**Built during the hackathon (first commit Dec 12, 2026)** for the Superteam × CoinGecko Long Tail hackathon (Seeker Mobile Apps track).
 
 **Demo video:** link coming soon. <!-- VIDEO_LINK: replace "link coming soon" with the URL -->
 
-> Status: hackathon build on **Solana devnet**. Test tokens are worthless. Everything under [Built](#built-during-the-hackathon-from-dec-1-2026) was run on an Android emulator; planned work is under [Not built yet](#not-built-yet).
+> Status: hackathon build on **Solana devnet**. Test tokens are worthless. Everything under [Built](#built-during-the-hackathon) was run on an Android emulator; planned work is under [Not built yet](#not-built-yet).
 
 <p>
   <img src="docs/dapp-store/screenshots/2-check-a-deal.png" width="200" alt="Check a deal: too good to be true">
@@ -29,14 +29,14 @@ More screenshots: [Today, Real dollars and Short amount](docs/dapp-store/screens
 1. **Install** the APK from the [latest GitHub release](https://github.com/EstebanAnez/testigo/releases/latest) on an Android phone or emulator. Testigo needs a Mobile Wallet Adapter wallet: on an emulator, install Solana Mobile's Fake Wallet with `npx solana-mobile@latest device install fakewallet`.
 2. **Open** Testigo. **Today** shows the fair USDT range in ARS from live CoinGecko data.
 3. **Check a deal:** tap the example "Vendo 1000 usdt a 1.420, solo hoy", or share any chat message to Testigo from Android's share sheet. The verdict is *Too good to be true*.
-4. **Connect:** open the **Witness** tab and tap **Connect with Seeker**, then approve in the wallet. Judge mode (on by default on devnet) adds 0.02 devnet SOL for fees the first time.
+4. **Connect:** open the **Witness** tab and tap **Connect with Seeker**, then approve in the wallet. Fake Wallet shows "Verification failed" there: that is expected, because the app's identity link is this GitHub page. Judge mode (on by default on devnet) adds 0.02 devnet SOL for fees the first time.
 5. **The three judge buttons:** keep the amount at 1 and tap **Show payment QR**, then **Simulate the payer** below the QR:
-   - **Simulate honest buyer** → *Real dollars*;
    - **Simulate scammer (fake USDT)** → *Fake token*; open **Why?** to see the mint comparison;
-   - **Simulate short payment** → *Short amount*, with expected and received.
+   - **Simulate short payment** → *Short amount*, with expected and received;
+   - **Simulate honest buyer**, last → *Real dollars*. Stay on this screen for the receipt.
 
-   Each request is paid once: tap **New request** (or go back) before the next button.
-6. **The Receipt:** after *Real dollars*, tap **Create a signed receipt**. Sign with your wallet, ask the demo counterparty to sign, then **Anchor the hash**: the receipt's hash lands in a devnet memo you can open in Solana Explorer.
+   Each request is paid once: tap **New request** to get a new QR before the next button.
+6. **The Receipt:** on *Real dollars*, tap **Create a signed receipt**. Sign with your wallet, ask the demo counterparty to sign, then **Anchor the hash**: the receipt's hash lands in a devnet memo you can open in Solana Explorer.
 7. **Your deals:** on the **Witness** tab, tap **Your deals** (top right) to see every verdict so far, with the receipt's hash and Explorer links.
 
 Each full run spends 1.8 worthless devnet USDC from the shared demo wallet (1 for the honest buyer, 0.8 for the short payment; the scammer case costs nothing). Please keep the amount at 1 so the supply lasts for every judge.
@@ -76,7 +76,7 @@ A small proxy in [`proxy/`](proxy) keeps the CoinGecko API key off the phone. It
 | `GET /tickers?coin=tether&vs=ars` | `/coins/{id}/tickers` | Today and the fair range: local exchange prices (stale and anomalous ones removed), median, p25, p75 |
 | (validation) | `/simple/supported_vs_currencies` | Rejects currencies CoinGecko does not support (cached daily) |
 | `GET /token-report?expected=tether&received=<mint>` | `/coins/{id}` | Impostor report: the verified token's name, mainnet mint, price and market data |
-| | `/onchain/networks/solana/tokens/{mint}/info` | Impostor report: holders, top-10 concentration, GeckoTerminal score, verified flag, linked CoinGecko coin. A 404 means "not tracked by CoinGecko", a red flag |
+| | `/onchain/networks/solana/tokens/{mint}/info` | Impostor report: holders, top-10 concentration, verified flag, linked CoinGecko coin. A 404 means "not tracked by CoinGecko", a red flag |
 | | `/onchain/networks/solana/tokens/{mint}?include=top_pools` | Impostor report: price and first pool date of a real mainnet lookalike, shown as a labeled sample |
 
 Market responses are cached for 60 seconds and token reports for 10 minutes. `/token-report` was checked live against the paid API. It returns Tether as verified, with about 2.96 million holders. It returns the devnet test mint as not tracked. It includes the mainnet lookalike sample.
@@ -85,7 +85,7 @@ Market responses are cached for 60 seconds and token reports for 10 minutes. `/t
 
 - **Template:** scaffolded with `npx solana-mobile@latest create` from the official `expo-kit-minimal` template. Transactions are built with `@solana/kit`.
 - **Seeker Connect** (`@solana-mobile/seeker-connect-react-native`) provides the connect button. It uses the Seeker's built-in wallet and falls back to any **Mobile Wallet Adapter** wallet. Verified on the emulator with Fake Wallet.
-- **Sign in with Solana** and **signMessage** are both verified locally with ed25519, on the developer screen in the emulator. The Receipt asks the user to sign the deal hash with signMessage.
+- **signMessage:** the Receipt asks the user to sign the deal hash, and the signature is verified on the phone with ed25519.
 - **Solana Pay** transfer requests:
   - The request holds the recipient (the connected wallet), `spl-token` (Circle devnet USDC), the exact amount, a fresh 32-byte reference and the label "Testigo".
   - The app draws it as a QR code. Verified: the on-screen QR decodes to the full request.
@@ -129,9 +129,9 @@ npm test
   1. In Android Studio's SDK Manager, open the SDK Tools tab, tick Show Package Details and install CMake 3.31.6.
   2. Add `cmake.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk\\cmake\\3.31.6` to `app/android/local.properties`.
 
-## Built during the hackathon (from Dec 1, 2026)
+## Built during the hackathon
 
-All code in this repository was written during the hackathon. Verified on an Android 16 emulator (Pixel 8 profile) with live CoinGecko data, on debug builds through the local proxy and on the release APK through the hosted proxy; screenshots are in [`docs/evidence/`](docs/evidence).
+All code in this repository was written during the hackathon, starting from Solana Mobile's `expo-kit-minimal` template. Verified on an Android 16 emulator (Pixel 8 profile) with live CoinGecko data, on debug builds through the local proxy and on the release APK through the hosted proxy; screenshots are in [`docs/evidence/`](docs/evidence).
 
 - **Today:** the fair range for USDT or USDC in ARS, BRL, MXN, CLP or EUR. It also shows:
   - the CoinGecko price and its 24 h change;
@@ -172,6 +172,7 @@ All code in this repository was written during the hackathon. Verified on an And
 - **dApp Store submission:** the listing, screenshots and [steps](docs/dapp-store/SUBMIT.md) are in [`docs/dapp-store/`](docs/dapp-store), but nothing has been submitted.
 - **A real Seeker device:** everything was tested on an emulator with Fake Wallet, not on a Seeker.
 - **`.skr` names:** not built.
+- **Sign in with Solana:** tried only on the developer screen of debug builds; the released app connects the wallet without it.
 - **Mainnet:** the mainnet USDT and USDC mints are configured, but Testigo runs on devnet only.
 - **Onboarding and an image share card:** the brand kit has art for them, but the app has neither yet; receipts are shared as text. A past receipt cannot be reopened from Your deals, only its hash and links.
 

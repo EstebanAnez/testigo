@@ -18,7 +18,7 @@ The seller usually has one phone, one chat and a few seconds to decide.
 
 ## The solution
 
-Testigo has three screens:
+Testigo has three main screens:
 
 1. **Today:** the fair USDT or USDC range in the local currency (ARS, BRL, MXN, CLP, EUR), from CoinGecko's price and the local exchange tickers, with a 30-day chart.
 2. **Check a deal:** paste or share the chat message ("Vendo 1000 usdt a 1.420, solo hoy"). Testigo reads it, Spanish number formats and slang included, and answers *Fair*, *Expensive* or *Too good to be true*.
@@ -28,7 +28,7 @@ Every verdict is saved in **Your deals**, on the phone only, with its amount, ti
 
 ## How CoinGecko is core
 
-Without CoinGecko data there is no verdict. A small proxy keeps the API key off the phone.
+Without CoinGecko data there is no fair range, no price verdict and no impostor report. A small proxy keeps the API key off the phone.
 
 | CoinGecko endpoint | What it powers |
 | --- | --- |
@@ -37,7 +37,7 @@ Without CoinGecko data there is no verdict. A small proxy keeps the API key off 
 | `/coins/tether/market_chart` | The 30-day chart on Today |
 | `/simple/supported_vs_currencies` | Rejecting currencies CoinGecko does not support |
 | `/coins/{id}` | The verified side of the impostor report: name, mainnet mint, price, market cap, volume |
-| `/onchain/networks/solana/tokens/{mint}/info` | The received side: holders, top-10 concentration, GeckoTerminal score; "not tracked by CoinGecko" is itself a red flag |
+| `/onchain/networks/solana/tokens/{mint}/info` | The received side: holders, top-10 concentration, verified flag; "not tracked by CoinGecko" is itself a red flag |
 | `/onchain/networks/solana/tokens/{mint}?include=top_pools` | A labeled sample of a real mainnet lookalike, so the user sees what impostors look like |
 
 Every screen with CoinGecko data says "Data by CoinGecko API" with a link.
@@ -58,7 +58,7 @@ The deal happens in a chat app and on the street. The offer arrives as a message
 
 ## What was built during the hackathon
 
-Everything in the repository, from the first commit on Dec 12, 2026:
+Everything in the repository, from the first commit on Dec 12, 2026, starting from Solana Mobile's `expo-kit-minimal` template:
 
 - the Android app (Today, Check a deal with share intake, Witness with live verdicts, the impostor report, the signed and anchored receipt, the on-phone deal history, Spanish and English, the brand kit);
 - the CoinGecko proxy on Vercel, with caching, validation and a judge mode that simulates the payer on devnet;

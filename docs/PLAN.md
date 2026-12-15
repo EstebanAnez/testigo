@@ -223,3 +223,8 @@ Status 2026-12-13: payer created; scripts written and typechecked; the mint, tra
   - dApp Store pack: `docs/PRIVACY.md`, `docs/dapp-store/SUBMIT.md`, listing corrected (short description cut to 47 characters). No `config.yaml`: the current CLI does not read one.
   - Clean install run on the signed v1.2.0 APK (Testigo and Fake Wallet reinstalled): Today, share from Messages, connect, Fake token, Short amount, Real dollars, receipt signed, cosigned and anchored (finalized, hash matches), Your deals after a restart, Clear all, Spanish. 254 app tests, 82 proxy tests. Payer left with 13.7 USDC.
   - **Next:** publish the v1.2.0 draft, cut the video, submit.
+- 2026-12-15, fresh judge audit of v1.2.0 (docs only):
+  - New clone, APK from releases/latest (SHA-256 matches the notes), wiped emulator, README steps followed in order: all verdicts, the anchored receipt and Your deals pass. 1.8 USDC spent; payer left with 11.9.
+  - Fixed in the docs: the honest buyer now comes last, because **New request** discards the screen the receipt starts from; Fake Wallet's "Verification failed" explained; the GeckoTerminal score (fetched, never shown) and Sign in with Solana (debug builds only) no longer claimed.
+  - No key or keypair in the APK or in the git history. All links answer 200.
+  - Clip `c11-your-deals.mp4` recorded on v1.2.0.
