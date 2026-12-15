@@ -11,7 +11,7 @@ Testigo ("witness") is a native Android app for the Solana Seeker that protects 
 
 **Built during the hackathon (first commit Dec 12, 2026)** for the Superteam × CoinGecko Long Tail hackathon (Seeker Mobile Apps track).
 
-**Demo video:** link coming soon. <!-- VIDEO_LINK: replace "link coming soon" with the URL -->
+**Demo video:** [Watch the 3-minute demo](https://youtu.be/mo7wvjigmIk)
 
 > Status: hackathon build on **Solana devnet**. Test tokens are worthless. Everything under [Built](#built-during-the-hackathon) was run on an Android emulator; planned work is under [Not built yet](#not-built-yet).
 
@@ -21,6 +21,8 @@ Testigo ("witness") is a native Android app for the Solana Seeker that protects 
   <img src="docs/dapp-store/screenshots/5-fake-token.png" width="200" alt="Fake token: expected and received mints compared, not tracked by CoinGecko">
   <img src="docs/dapp-store/screenshots/7-receipt.png" width="200" alt="Receipt: both signatures verified, anchored on Solana">
 </p>
+
+[![Testigo demo video](https://img.youtube.com/vi/mo7wvjigmIk/maxresdefault.jpg)](https://youtu.be/mo7wvjigmIk)
 
 More screenshots: [Today, Real dollars and Short amount](docs/dapp-store/screenshots), and [evidence from testing](docs/evidence).
 
@@ -43,7 +45,7 @@ More screenshots: [Today, Real dollars and Short amount](docs/dapp-store/screens
 
 Each full run spends 1.8 worthless devnet USDC from the shared demo wallet (1 for the honest buyer, 0.8 for the short payment; the scammer case costs nothing). Please keep the amount at 1 so the supply lasts for every judge.
 
-**Measured** on 2026-12-14 with the v1.1.1 release APK on an Android 16 emulator (Pixel 8 profile), after a clean install of Testigo and Fake Wallet, against the hosted proxy:
+**Measured** on 2026-12-14 with the v1.1.1 release APK on an Android 16 emulator (Pixel 8 profile), after a clean install of Testigo and Fake Wallet, against the hosted proxy. The judge steps above were run again on 2026-12-15 with the v1.2.1 release APK, also on a clean install, and gave the same results; the times were not measured again:
 
 | Step | Result | Time |
 | --- | --- | --- |

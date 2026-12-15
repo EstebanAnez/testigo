@@ -2,6 +2,10 @@
 
 Draft answers for the Long Tail (Superteam × CoinGecko) form, Seeker Mobile Apps track. Every claim below matches the README; check the links before submitting.
 
+**Demo video:** https://youtu.be/mo7wvjigmIk
+
+**Release (APK):** https://github.com/EstebanAnez/testigo/releases/latest (v1.2.1)
+
 ## One-line pitch
 
 Testigo is a phone-side witness for person to person dollar deals in Latin America: it tells you whether a USDT rate is fair, then watches the chain while you get paid and calls out fake tokens and short payments before you hand over cash.
@@ -75,6 +79,6 @@ Everything in the repository, from the first commit on Dec 12, 2026, starting fr
 ## Links
 
 - Repository: https://github.com/EstebanAnez/testigo
-- Release (APK): https://github.com/EstebanAnez/testigo/releases/latest
-- Demo video: _add the link here_
+- Release (APK): https://github.com/EstebanAnez/testigo/releases/latest (v1.2.1)
+- Demo video: https://youtu.be/mo7wvjigmIk
 - Hosted proxy health: https://testigo-proxy.vercel.app/health
