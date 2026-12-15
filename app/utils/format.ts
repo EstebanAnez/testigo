@@ -55,6 +55,18 @@ export function formatDay(timestampMs: number, locale: AppLocale) {
   )
 }
 
+/** Day and time on the phone's clock, e.g. "14 dic 2026, 23:21" / "Dec 14, 2026, 11:21 PM". */
+export function formatDateTime(timestampMs: number, locale: AppLocale, timeZone?: string) {
+  return new Intl.DateTimeFormat(NUMBER_LOCALE[locale], {
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    month: 'short',
+    timeZone,
+    year: 'numeric',
+  }).format(new Date(timestampMs))
+}
+
 /**
  * A decimal string from base units ("1000.5", "0.8") in the locale's separators, without going
  * through floating point: "1.000,5" (es) or "1,000.5" (en).

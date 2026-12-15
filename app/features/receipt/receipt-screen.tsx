@@ -11,6 +11,7 @@ import { useSeekerWallet } from '@/components/seeker-wallet-provider'
 import { StatusLine } from '@/components/status'
 import { Banner, Body, Card, Label, Muted, PrimaryButton, screenContent, SecondaryButton, Title } from '@/components/ui'
 import { makeStyles, space, type } from '@/constants/theme'
+import { recordReceipt } from '@/features/deals/deals-store'
 import { usePreferences } from '@/features/preferences/preferences-provider'
 import { getPayment } from '@/features/witness/payment-session'
 import { ExternalLink, JudgeBanner, Mono } from '@/features/witness/witness-ui'
@@ -190,6 +191,7 @@ export function ReceiptScreen() {
     try {
       await waitForConfirmation(wallet.client, signature as Signature)
       setMemo({ confirmed: true, signature })
+      if (payment && hex) void recordReceipt(payment.signature, { hash: hex, memoSignature: signature })
     } catch {
       // The memo was sent; only the confirmation check failed. Keep the link and offer a recheck.
       setError(t('receipt.anchorUnconfirmed'))

@@ -42,6 +42,7 @@ function RootStack() {
           }}
         />
         <Stack.Screen name="receipt" options={{ title: t('receipt.title') }} />
+        <Stack.Screen name="deals" options={{ title: t('deals.title') }} />
         <Stack.Screen name="dev" options={{ title: 'Developer checks' }} />
       </Stack>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />

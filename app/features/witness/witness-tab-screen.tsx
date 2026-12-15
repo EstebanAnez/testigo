@@ -1,13 +1,15 @@
 import Clipboard from '@react-native-clipboard/clipboard'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
-import { ScrollView, Text, TextInput, View } from 'react-native'
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Address } from '@/components/address'
 import { Illustration } from '@/components/illustrations'
 import { useSeekerWallet } from '@/components/seeker-wallet-provider'
 import { Banner, Body, Card, Label, Muted, PrimaryButton, screenContent, SecondaryButton, Segmented, Title } from '@/components/ui'
 import { fonts, makeStyles, radius, space, TOUCH, type, useTheme } from '@/constants/theme'
+import { dealFromResult } from '@/features/deals/deals-core'
+import { recordDeal } from '@/features/deals/deals-store'
 import { usePreferences } from '@/features/preferences/preferences-provider'
 import { formatError } from '@/utils/format-error'
 import { normalizeAmount } from './amount'
@@ -44,6 +46,8 @@ export function WitnessTabScreen() {
         recipient: account.address,
       })
       setVerifyResult(result)
+      const deal = result.status === 'found' ? dealFromResult(result, { asset, expected: amount, now: Date.now(), token }) : null
+      if (deal) void recordDeal(deal)
     } catch (error) {
       setVerifyResult({ message: formatError(error), status: 'error' })
     } finally {
@@ -54,7 +58,12 @@ export function WitnessTabScreen() {
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
       <ScrollView contentContainerStyle={screenContent} keyboardShouldPersistTaps="handled">
-        <Title>{t('witness.tabTitle')}</Title>
+        <View style={styles.titleRow}>
+          <Title>{t('witness.tabTitle')}</Title>
+          <Pressable accessibilityRole="link" hitSlop={space.md} onPress={() => router.push('/deals')} testID="open-deals">
+            <Text style={styles.dealsLink}>{t('deals.title')}</Text>
+          </Pressable>
+        </View>
         <View style={styles.intro} testID="witness-intro">
           <Illustration name="witness-qr" size={96} />
           <Body style={styles.introText}>{t('witness.tabIntro')}</Body>
@@ -154,6 +163,7 @@ const useStyles = makeStyles((c) => ({
   intro: { alignItems: 'center', flexDirection: 'row', gap: space.md },
   introText: { flex: 1 },
   actions: { alignItems: 'center', flexDirection: 'row', gap: space.md },
+  dealsLink: { ...type.bodyStrong, color: c.brand },
   error: { ...type.label, color: c.danger },
   heading: { ...type.bodyStrong, color: c.ink },
   input: {
@@ -169,4 +179,5 @@ const useStyles = makeStyles((c) => ({
   inputMissing: { borderColor: c.danger },
   screen: { backgroundColor: c.paper, flex: 1 },
   signatureInput: { ...type.address, fontFamily: fonts.mono, minHeight: 72, textAlignVertical: 'top' },
+  titleRow: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, justifyContent: 'space-between' },
 }))

@@ -14,6 +14,8 @@ import { Sheet } from '@/components/sheet'
 import { Banner, Body, Card, Muted, PrimaryButton, screenContent, SecondaryButton } from '@/components/ui'
 import { fonts, makeStyles, radius, space, type, useTheme } from '@/constants/theme'
 import { usePreferences } from '@/features/preferences/preferences-provider'
+import { dealFromResult } from '@/features/deals/deals-core'
+import { recordDeal } from '@/features/deals/deals-store'
 import { judgeErrorKey } from '@/features/judge/judge-errors'
 import { formatDecimalString } from '@/utils/format'
 import { demoApi, type DemoPayKind } from '@/utils/proxy-client'
@@ -96,6 +98,13 @@ export function WitnessRequestScreen() {
       token,
     })
   }, [state, recipient, token, asset, reference, params.fiat, params.rate])
+
+  // Every settled verdict goes to the Deals list on this phone.
+  useEffect(() => {
+    if (state.phase !== 'found') return
+    const deal = dealFromResult(state.result, { asset, expected: amount, now: Date.now(), token })
+    if (deal) void recordDeal(deal)
+  }, [state, asset, amount, token])
 
   const paperHeader = (
     <Stack.Screen

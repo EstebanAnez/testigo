@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDecimalString, formatPercent, formatRate, formatSignedPercent, formatTotal, formatUsd, secondsSince } from './format'
+import { formatDateTime, formatDecimalString, formatPercent, formatRate, formatSignedPercent, formatTotal, formatUsd, secondsSince } from './format'
 import { localeFromTag, STRINGS, translate } from '@/features/i18n/strings'
 import { chartSegments } from '@/components/line-chart'
 
@@ -94,5 +94,13 @@ describe('formatDecimalString', () => {
     expect(formatDecimalString('1540.5', 'en')).toBe('1,540.5')
     expect(formatDecimalString('1000000', 'en')).toBe('1,000,000')
     expect(formatDecimalString('0.000001', 'es')).toBe('0,000001')
+  })
+})
+
+describe('formatDateTime', () => {
+  it('shows day, month, year and time in each language', () => {
+    const at = Date.parse('2026-12-15T05:21:38Z')
+    expect(formatDateTime(at, 'en', 'America/Mexico_City')).toMatch(/Dec 14, 2026.*11:21/)
+    expect(formatDateTime(at, 'es', 'America/Mexico_City')).toMatch(/14.*dic.*2026.*11:21|14.*dic.*2026.*23:21/)
   })
 })
