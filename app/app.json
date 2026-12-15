@@ -11,6 +11,7 @@
       "supportsTablet": true
     },
     "android": {
+      "allowBackup": false,
       "versionCode": 4,
       "adaptiveIcon": {
         "backgroundColor": "#2346E8",
