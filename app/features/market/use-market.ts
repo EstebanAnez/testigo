@@ -1,7 +1,7 @@
 import { useQuery, type QueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { summarizeCoin, type CoinMarket } from '@/features/market/market-summary'
-import type { MarketFiat } from '@/features/market/currencies'
+import { isGlobalPriceOnly, type MarketFiat } from '@/features/market/currencies'
 import { proxyApi, ProxyError } from '@/utils/proxy-client'
 
 const REFRESH_MS = 60_000
@@ -95,6 +95,7 @@ export function useMarket(fiat: MarketFiat): MarketState {
 export function useHistory(fiat: MarketFiat) {
   const vs = fiat.toLowerCase()
   return useQuery({
+    enabled: !isGlobalPriceOnly(fiat),
     queryFn: () => proxyApi.history(vs, 30),
     queryKey: ['history', vs, 30],
     retry: 1,

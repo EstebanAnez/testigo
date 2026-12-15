@@ -147,8 +147,11 @@ export function Segmented<T extends string>({
   accessibilityLabel,
   testIDPrefix,
   compact = false,
+  dense = false,
 }: {
   compact?: boolean
+  /** Tighter side padding, so seven short labels fit on one row. */
+  dense?: boolean
   options: readonly SegmentOption<T>[]
   value: T | null
   onChange: (value: T) => void
@@ -166,7 +169,7 @@ export function Segmented<T extends string>({
             accessibilityState={{ selected }}
             key={option.value}
             onPress={() => onChange(option.value)}
-            style={[styles.segment, compact && styles.segmentCompact, selected && styles.segmentSelected]}
+            style={[styles.segment, compact && styles.segmentCompact, dense && styles.segmentDense, selected && styles.segmentSelected]}
             testID={testIDPrefix ? `${testIDPrefix}-${option.value}` : undefined}
           >
             <Text style={[styles.segmentText, selected && styles.segmentTextSelected]}>{option.label}</Text>
@@ -288,6 +291,7 @@ const useStyles = makeStyles((c) => ({
     paddingHorizontal: space.md,
   },
   segmentCompact: { flexGrow: 0 },
+  segmentDense: { paddingHorizontal: space.xs },
   segmentSelected: { backgroundColor: c.ink },
   segmentText: { ...type.bodyStrong, color: c.ink },
   segmentTextSelected: { color: c.paper },

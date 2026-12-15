@@ -52,10 +52,10 @@ describe('GET /rate', () => {
     const { app, fetchMock } = makeApp({
       '/simple/price': (url) => {
         expect(url.searchParams.get('ids')).toBe('tether,usd-coin')
-        expect(url.searchParams.get('vs_currencies')).toBe('ars')
+        expect(url.searchParams.get('vs_currencies')).toBe('ars,usd')
         return json(
           {
-            tether: { ars: 1500.5, ars_24h_change: 0.4, last_updated_at: 1_765_000_000 },
+            tether: { ars: 1500.5, ars_24h_change: 0.4, last_updated_at: 1_765_000_000, usd: 0.9992 },
             'usd-coin': { ars: 1499.9, ars_24h_change: null, last_updated_at: 1_765_000_000 },
           },
           { headers: { 'set-cookie': 'upstream=1', 'x-upstream-secret': 'nope' } },
@@ -70,7 +70,7 @@ describe('GET /rate', () => {
     const body = await read(response)
     expect(body).toMatchObject({
       cached: false,
-      data: { prices: { tether: { change24h: 0.4, price: 1500.5 }, 'usd-coin': { change24h: null, price: 1499.9 } }, vs: 'ars' },
+      data: { prices: { tether: { change24h: 0.4, price: 1500.5, priceUsd: 0.9992 }, 'usd-coin': { change24h: null, price: 1499.9, priceUsd: null } }, vs: 'ars' },
       source: 'CoinGecko API',
     })
     expect(typeof body.fetchedAt).toBe('string')
@@ -88,9 +88,34 @@ describe('GET /rate', () => {
   })
 
   it('rejects a vs CoinGecko does not support', async () => {
-    const response = await makeApp({}).app.request('/rate?vs=bob')
+    const response = await makeApp({}).app.request('/rate?vs=zzz')
     expect(response.status).toBe(400)
     expect((await read(response)).error.code).toBe('unsupported_vs')
+  })
+
+  it('asks for usd only once', async () => {
+    const { app } = makeApp({
+      '/simple/price': (url) => {
+        expect(url.searchParams.get('vs_currencies')).toBe('usd')
+        return json({ tether: { usd: 0.97 }, 'usd-coin': { usd: 1 } })
+      },
+    })
+    expect((await read(await app.request('/rate?vs=usd'))).data.prices.tether).toMatchObject({ price: 0.97, priceUsd: 0.97 })
+  })
+
+  it.each(['bob', 'uyu'])('prices %s, which CoinGecko serves on /simple/price but does not list as a vs currency', async (vs) => {
+    const { app, fetchMock } = makeApp({ '/simple/price': () => json({ tether: { [vs]: 12.01, usd: 1 }, 'usd-coin': { [vs]: 12.02, usd: 1 } }) })
+    const response = await app.request(`/rate?vs=${vs}`)
+    expect(response.status).toBe(200)
+    expect((await read(response)).data.prices.tether.price).toBe(12.01)
+
+    // No local exchange: an empty list, and no ticker request that could match the crypto token called BOB.
+    const tickers = await app.request(`/tickers?coin=tether&vs=${vs}`)
+    expect(tickers.status).toBe(200)
+    expect((await read(tickers)).data).toMatchObject({ exchangesQueried: [], stats: null, tickers: [] })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    expect((await app.request(`/history?vs=${vs}`)).status).toBe(400)
   })
 
   it('maps upstream rate limiting to 503 without caching the error', async () => {

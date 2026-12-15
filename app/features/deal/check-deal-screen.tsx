@@ -14,12 +14,17 @@ import { parseOffer, type OfferFiat, type OfferSide } from '@/features/deal/pars
 import { isMarketFiat, MARKET_FIATS } from '@/features/market/currencies'
 import type { FairBand } from '@/features/market/fair-band'
 import type { CoinMarket } from '@/features/market/market-summary'
+import { PegWarning } from '@/features/market/peg-warning'
 import { RateCard } from '@/features/market/rate-card'
 import { useMarket } from '@/features/market/use-market'
 import { usePreferences } from '@/features/preferences/preferences-provider'
 import { formatPercent, formatRateCompact, formatSignedPercent, formatTotal, formatUsd, type AppLocale } from '@/utils/format'
 
 const EXAMPLES = ['Vendo 500 usdt a 1.560', 'Compro 200 USDC, pago 1745 c/u', 'Vendo 1000 usdt a 1.420, solo hoy']
+const LOCAL_EXAMPLES: Partial<Record<OfferFiat, readonly string[]>> = {
+  BOB: ['Vendo 100 usdt a 12,5', 'Compro 200 USDC, pago 12 c/u', 'Vendo 1000 usdt a 10,5, solo hoy'],
+  UYU: ['Vendo 100 usdt a 41,5', 'Compro 200 USDC, pago 41 c/u', 'Vendo 1000 usdt a 36, solo hoy'],
+}
 
 export function CheckDealScreen() {
   const styles = useStyles()
@@ -98,7 +103,7 @@ export function CheckDealScreen() {
           {!hasInput ? (
             <View style={styles.examples}>
               <Muted>{t('check.examples')}</Muted>
-              {EXAMPLES.map((example, index) => (
+              {(LOCAL_EXAMPLES[preferredFiat] ?? EXAMPLES).map((example, index) => (
                 <SecondaryButton key={example} label={example} onPress={() => changeText(example)} testID={`example-${index}`} />
               ))}
             </View>
@@ -178,6 +183,7 @@ export function CheckDealScreen() {
               <Label>{t('check.fiat')}</Label>
               <Segmented<OfferFiat>
                 accessibilityLabel={t('check.fiat')}
+                dense
                 onChange={(fiat) => setOverrides((current) => ({ ...current, fiat }))}
                 options={MARKET_FIATS.map((value) => ({ label: value, value }))}
                 testIDPrefix="deal-fiat"
@@ -316,6 +322,7 @@ function VerdictSection({
         }
         word={t(`check.verdict.${verdict}`)}
       />
+      <PegWarning asset={amountAsset === 'USD' ? 'USDT' : amountAsset} priceUsd={coin.priceUsd} />
       {/* The verdict sentence quotes the fair price, so the credit stays visible with Why? closed. */}
       <CoinGeckoAttribution />
       {judgement.totalFiat !== null && judgement.totalUsd !== null ? (

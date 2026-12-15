@@ -47,6 +47,20 @@ describe('quotesByExchange', () => {
 })
 
 describe('summarizeCoin', () => {
+  it('builds a widened range from the CoinGecko price alone for bolivianos', () => {
+    const bob = summarizeCoin(
+      'tether',
+      { prices: { tether: { change24h: -0.8, lastUpdatedAt: null, price: 12.01, priceUsd: 0.9992 }, 'usd-coin': { change24h: null, lastUpdatedAt: null, price: 12.02 } }, vs: 'bob' },
+      { coin: 'tether', excluded: {}, exchangesQueried: [], stats: null, tickers: [], vs: 'bob' },
+    )
+    expect(bob.priceUsd).toBe(0.9992)
+    expect(bob.quotes).toEqual([])
+    expect(bob.silentExchanges).toEqual([])
+    expect(bob.band).toMatchObject({ evidenceCount: 0, margin: 0.04 })
+    expect(bob.band!.low).toBeCloseTo(11.53)
+    expect(bob.band!.high).toBeCloseTo(12.49)
+  })
+
   it('builds the band from the anchor and one price per exchange', () => {
     const market = summarizeCoin('tether', rate, tickers)
     expect(market.anchor).toBe(1631.11)

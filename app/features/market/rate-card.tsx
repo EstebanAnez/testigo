@@ -7,7 +7,9 @@ import type { OfferFiat } from '@/features/deal/parse-offer'
 import { usePreferences } from '@/features/preferences/preferences-provider'
 import { formatPercent, formatRate, formatRateNumber, formatSignedPercent } from '@/utils/format'
 import { bandBarLayout } from './band-bar'
+import { isGlobalPriceOnly } from './currencies'
 import type { CoinMarket } from './market-summary'
+import { pegStatus } from './peg'
 
 /**
  * The fair rate (CoinGecko price) in amount size, the fair band as a horizontal bar with the
@@ -33,8 +35,10 @@ export function RateCard({
   const band = coin.band
   if (!band) return null
 
+  const globalOnly = isGlobalPriceOnly(fiat) && band.evidenceCount === 0
   let widened: string | null = null
-  if (band.evidenceCount === 0) widened = t('today.bandNoEvidence')
+  if (globalOnly) widened = t('today.bandGlobalOnly', { fiat })
+  else if (band.evidenceCount === 0) widened = t('today.bandNoEvidence')
   else if (band.evidenceCount < 3) widened = t(band.evidenceCount === 1 ? 'today.bandWider' : 'today.bandWiderPlural', { count: band.evidenceCount })
 
   const spread = band.evidenceMin !== null && band.evidenceMax !== null && coin.quotes.length > 1 ? band.evidenceMax / band.evidenceMin - 1 : null
@@ -49,6 +53,7 @@ export function RateCard({
           <Text style={styles.amount} testID="anchor-price">
             {coin.anchor !== null ? formatRate(coin.anchor, fiat, locale) : '—'}
           </Text>
+          {pegStatus(coin.priceUsd) === 'on' ? <Muted testID="peg-on">{t('peg.on')}</Muted> : null}
         </View>
         {coin.change24h !== null ? (
           <Text style={styles.change}>{t('today.change24h', { percent: formatSignedPercent(coin.change24h / 100, locale) })}</Text>
@@ -62,12 +67,12 @@ export function RateCard({
         </Text>
         <Muted>{t('today.bandLabel')}</Muted>
       </View>
-      <Muted>{t('today.bandHelp', { margin: formatPercent(band.margin, locale) })}</Muted>
+      <Muted>{t(globalOnly ? 'today.bandHelpGlobal' : 'today.bandHelp', { margin: formatPercent(band.margin, locale) })}</Muted>
       {widened ? <Banner tone="info">{widened}</Banner> : null}
 
       <Hairline />
-      <Text style={styles.sectionTitle}>{t('today.evidenceTitle')}</Text>
-      {coin.quotes.length === 0 ? <Text style={styles.body}>{t('today.evidenceEmpty', { asset, fiat })}</Text> : null}
+      {globalOnly ? null : <Text style={styles.sectionTitle}>{t('today.evidenceTitle')}</Text>}
+      {coin.quotes.length === 0 && !globalOnly ? <Text style={styles.body}>{t('today.evidenceEmpty', { asset, fiat })}</Text> : null}
       {coin.quotes.map((quote) => (
         <View key={quote.exchangeId} style={styles.quote} testID={`quote-${quote.exchangeId}`}>
           <Text style={[styles.bodyStrong, styles.flex]}>{quote.exchange}</Text>

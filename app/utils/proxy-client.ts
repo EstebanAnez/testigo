@@ -14,7 +14,7 @@ export interface ProxyErrorBody {
 
 export interface RateData {
   vs: string
-  prices: Record<'tether' | 'usd-coin', { price: number; change24h: number | null; lastUpdatedAt: string | null }>
+  prices: Record<'tether' | 'usd-coin', { price: number; priceUsd?: number | null; change24h: number | null; lastUpdatedAt: string | null }>
 }
 
 export interface HistoryData {

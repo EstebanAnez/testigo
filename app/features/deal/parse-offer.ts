@@ -1,5 +1,5 @@
 /**
- * Parses informal dollar offers as people write them on WhatsApp in Argentina and Bolivia:
+ * Parses informal dollar offers as people write them on WhatsApp in Argentina, Bolivia and Uruguay:
  *   "vendo 200 usdt a 1540", "compro 500 u$d a 1.535", "1540 x usdt", "200 dólares a 6,96 bs",
  *   "te dejo 100 usdt en 154 lucas".
  *
@@ -9,7 +9,7 @@
 
 export type OfferSide = 'sell' | 'buy'
 export type OfferAsset = 'USDT' | 'USDC' | 'USD'
-export type OfferFiat = 'ARS' | 'BOB' | 'BRL' | 'MXN' | 'CLP' | 'EUR'
+export type OfferFiat = 'ARS' | 'BOB' | 'BRL' | 'MXN' | 'CLP' | 'EUR' | 'UYU'
 
 export type ParseNote =
   | 'fiat-assumed'
@@ -42,6 +42,7 @@ export const PLAUSIBLE_RATE: Record<OfferFiat, [number, number]> = {
   CLP: [500, 2_000],
   EUR: [0.5, 2],
   MXN: [10, 40],
+  UYU: [20, 80],
 }
 
 const SELL_WORDS = new Set(['vendo', 'vendemos', 'venta', 'vende', 'vender', 'ofrezco', 'ofrecemos', 'tengo', 'dejo', 'sell', 'selling'])
@@ -74,7 +75,13 @@ const FIAT_WORDS: Record<string, OfferFiat> = {
   pesos: 'ARS',
   real: 'BRL',
   reales: 'BRL',
+  uruguayo: 'UYU',
+  uruguayos: 'UYU',
+  uyu: 'UYU',
 }
+/** "Pesos" alone means the picked currency when that one is a peso, otherwise Argentine pesos. */
+const PESO_WORDS = new Set(['peso', 'pesos'])
+const PESO_FIATS: readonly OfferFiat[] = ['ARS', 'CLP', 'MXN', 'UYU']
 const MULTIPLIERS: Record<string, number> = { k: 1000, luca: 1000, lucas: 1000, mil: 1000 }
 const STRONG_RATE_CUES = new Set(['a', '@', 'x', 'por', 'al', 'precio', 'tasa', 'cotizacion', 'cotizo'])
 const WEAK_RATE_CUES = new Set(['en', 'pago', 'hasta', 'cambio'])
@@ -94,6 +101,7 @@ export function parseOffer(text: string, options: ParseOptions = {}): ParsedOffe
   let asset: OfferAsset | null = null
   let explicitFiat: OfferFiat | null = null
   let sawDollarSign = false
+  let sawPesos = false
   for (const token of tokens) {
     if (token.kind === 'word') {
       if (side === null && SELL_WORDS.has(token.text)) side = 'sell'
@@ -101,7 +109,8 @@ export function parseOffer(text: string, options: ParseOptions = {}): ParsedOffe
       const mappedAsset = ASSET_WORDS[token.text]
       if (mappedAsset && (asset === null || asset === 'USD')) asset = mappedAsset
       const mappedFiat = FIAT_WORDS[token.text]
-      if (mappedFiat && explicitFiat === null) explicitFiat = mappedFiat
+      if (PESO_WORDS.has(token.text)) sawPesos = true
+      else if (mappedFiat && explicitFiat === null) explicitFiat = mappedFiat
     } else if (token.kind === 'sym' && token.text === '$') {
       sawDollarSign = true
     } else if (token.kind === 'num' && token.lucas && explicitFiat === null) {
@@ -109,6 +118,10 @@ export function parseOffer(text: string, options: ParseOptions = {}): ParsedOffe
     }
   }
 
+  // "41 pesos uruguayos": the specific word wins; "pesos" alone decides only when nothing else does.
+  if (explicitFiat === null && sawPesos) {
+    explicitFiat = options.defaultFiat && PESO_FIATS.includes(options.defaultFiat) ? options.defaultFiat : 'ARS'
+  }
   const fiat: OfferFiat = explicitFiat ?? options.defaultFiat ?? 'ARS'
   if (explicitFiat === null && !sawDollarSign) notes.push('fiat-assumed')
   const [minRate, maxRate] = PLAUSIBLE_RATE[fiat]

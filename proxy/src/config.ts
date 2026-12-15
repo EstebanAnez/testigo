@@ -14,7 +14,8 @@ export type CoinId = keyof typeof COINS
  * Verified with the paid API on 2026-12-13 (USDT and USDC, first 5 pages per exchange):
  *   ARS: binance (USDT p2, USDC p1), bitso (USDT p1). OKX, Bybit, KuCoin, HTX, Gate, Bitget and MEXC have none.
  *   BRL: binance, foxbit. MXN: binance, bitso. CLP: buda. EUR: kraken, bitstamp.
- * COP, PEN, BOB, VES, PYG and UYU are not CoinGecko vs currencies.
+ *   BOB, UYU: none. Checked on 2026-12-15: 33 exchanges, 7,434 USDT and USDC tickers. Beware: Gate and KuCoin
+ *   list a token whose symbol is also BOB (about $0.001), so never match BOB on the ticker symbol alone.
  */
 export const TICKER_EXCHANGES: Record<string, readonly string[]> = {
   ars: ['binance', 'bitso'],
@@ -23,6 +24,14 @@ export const TICKER_EXCHANGES: Record<string, readonly string[]> = {
   eur: ['kraken', 'bitstamp'],
   mxn: ['binance', 'bitso'],
 }
+
+/**
+ * Currencies that /simple/price prices but /simple/supported_vs_currencies does not list. CoinGecko added
+ * them on 2026-10-20 for "selected endpoints" only, so /history has no data for them.
+ * https://docs.coingecko.com/docs/fiat-currencies-support
+ * Only the ones Testigo uses; checked against the official rates on 2026-12-15 (BOB 12.01 and 11.87).
+ */
+export const PRICE_ONLY_VS: readonly string[] = ['bob', 'uyu']
 
 /** Upper bound of ticker pages fetched per exchange (100 tickers per page). Local fiat pairs were found by page 2. */
 export const MAX_TICKER_PAGES_PER_EXCHANGE = 4

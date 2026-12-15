@@ -32,6 +32,11 @@ export function formatUsd(value: number, asset: string, locale: AppLocale) {
   return `${formatNumber(value, locale, decimals)} ${asset}`
 }
 
+/** A coin's price in US dollars: "$0.97" (en) or "US$ 0,97" (es). */
+export function formatDollarPrice(value: number, locale: AppLocale) {
+  return `${locale === 'es' ? 'US$ ' : '$'}${formatNumber(value, locale, 2)}`
+}
+
 /** A fraction as a signed percentage: 0.0812 -> "+8.1%". */
 export function formatSignedPercent(fraction: number, locale: AppLocale, decimals = 1) {
   const rounded = Number((fraction * 100).toFixed(decimals))

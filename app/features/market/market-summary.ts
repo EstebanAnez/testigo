@@ -15,6 +15,8 @@ export interface CoinMarket {
   coin: CoinId
   anchor: number | null
   change24h: number | null
+  /** CoinGecko's worldwide price in US dollars, for the $1 peg check. */
+  priceUsd: number | null
   quotes: ExchangeQuote[]
   /** Exchanges the proxy asked that returned no usable price for this pair. */
   silentExchanges: string[]
@@ -53,6 +55,7 @@ export function summarizeCoin(coin: CoinId, rate: RateData | undefined, tickers:
     band: computeFairBand({ anchor, evidence: quotes.map((quote) => quote.price) }),
     change24h: entry?.change24h ?? null,
     coin,
+    priceUsd: entry?.priceUsd ?? null,
     quotes,
     silentExchanges: (tickers?.exchangesQueried ?? []).filter((id) => !reporting.has(id)),
   }

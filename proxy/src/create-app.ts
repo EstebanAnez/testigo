@@ -7,6 +7,7 @@ import {
   CDN_CACHE_CONTROL,
   COINS,
   MAX_TICKER_PAGES_PER_EXCHANGE,
+  PRICE_ONLY_VS,
   SUPPORTED_VS_TTL_MS,
   TICKER_EXCHANGES,
   type CoinId,
@@ -133,7 +134,7 @@ export function createApp(deps: AppDeps) {
 
   app.get('/rate', async (c) => {
     const { vs } = parse(rateQuery, c)
-    await assertSupportedVs(vs)
+    if (!PRICE_ONLY_VS.includes(vs)) await assertSupportedVs(vs)
     const ids = Object.keys(COINS) as CoinId[]
     const result = await cached(`rate:${vs}`, CACHE_TTL_MS, async () => {
       const raw = await client().get<Record<string, SimplePriceEntry>>('/simple/price', {
@@ -141,12 +142,14 @@ export function createApp(deps: AppDeps) {
         include_24hr_change: true,
         include_last_updated_at: true,
         precision: 'full',
-        vs_currencies: vs,
+        // The dollar price comes along in the same call for the app's $1 peg check.
+        vs_currencies: vs === 'usd' ? 'usd' : `${vs},usd`,
       })
       const prices = Object.fromEntries(
         ids.map((id) => {
           const entry = raw[id] ?? {}
           const price = entry[vs]
+          const priceUsd = entry.usd
           const updated = entry.last_updated_at
           return [
             id,
@@ -154,6 +157,7 @@ export function createApp(deps: AppDeps) {
               change24h: entry[`${vs}_24h_change`] ?? null,
               lastUpdatedAt: typeof updated === 'number' ? new Date(updated * 1000).toISOString() : null,
               price: typeof price === 'number' ? price : null,
+              priceUsd: typeof priceUsd === 'number' ? priceUsd : null,
             },
           ]
         }),
@@ -190,7 +194,7 @@ export function createApp(deps: AppDeps) {
 
   app.get('/tickers', async (c) => {
     const { coin, vs } = parse(tickersQuery, c)
-    await assertSupportedVs(vs)
+    if (!PRICE_ONLY_VS.includes(vs)) await assertSupportedVs(vs)
     const exchanges = TICKER_EXCHANGES[vs] ?? []
     const result = await cached(`tickers:${coin}:${vs}`, CACHE_TTL_MS, async () => {
       const upstream: UpstreamTicker[] = []

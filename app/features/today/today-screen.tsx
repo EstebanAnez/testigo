@@ -7,8 +7,9 @@ import { LineChart } from '@/components/line-chart'
 import { StatusLine } from '@/components/status'
 import { Card, Label, Muted, PrimaryButton, screenContent, Segmented, SecondaryButton, StateView } from '@/components/ui'
 import { makeStyles, space, type } from '@/constants/theme'
-import { MARKET_FIATS } from '@/features/market/currencies'
+import { isGlobalPriceOnly, MARKET_FIATS } from '@/features/market/currencies'
 import { downsample, type CoinMarket } from '@/features/market/market-summary'
+import { PegWarning } from '@/features/market/peg-warning'
 import { RateCard } from '@/features/market/rate-card'
 import { useHistory, useMarket, type MarketState } from '@/features/market/use-market'
 import { usePreferences } from '@/features/preferences/preferences-provider'
@@ -65,6 +66,7 @@ export function TodayScreen() {
           <Label>{t('today.currency')}</Label>
           <Segmented
             accessibilityLabel={t('today.currency')}
+            dense
             onChange={setFiat}
             options={MARKET_FIATS.map((value) => ({ label: value, value }))}
             testIDPrefix="fiat"
@@ -116,6 +118,7 @@ function MarketBody({ asset, coin, market }: { asset: Asset; coin: CoinMarket; m
           {t('state.staleTitle')}. {t('state.stale')}
         </StatusLine>
       ) : null}
+      <PegWarning asset={asset} priceUsd={coin.priceUsd} />
       <RateCard asset={asset} coin={coin} fiat={fiat} footer={<UpdatedAgo updatedAt={market.updatedAt} />} />
       <HistoryCard />
     </>
@@ -137,6 +140,7 @@ function HistoryCard() {
   const styles = useStyles()
   const { fiat, locale, t } = usePreferences()
   const history = useHistory(fiat)
+  if (isGlobalPriceOnly(fiat)) return <Muted testID="no-history">{t('today.noHistory', { fiat })}</Muted>
   if (history.isPending) return <StateView kind="loading" title={t('state.loading')} />
   if (history.isError || !history.data) return null
   const { points, summary } = history.data.data

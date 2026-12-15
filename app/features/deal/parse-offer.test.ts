@@ -73,6 +73,17 @@ describe('parseOffer notes and options', () => {
     expect(result.notes).toContain('rate-from-total')
   })
 
+  it('reads a boliviano offer, with the currency named or picked in the app', () => {
+    expect(parseOffer('Vendo 100 usdt a 12,5', { defaultFiat: 'BOB' })).toMatchObject({ amount: 100, fiat: 'BOB', rate: 12.5, side: 'sell', total: 1250 })
+    expect(parseOffer('Vendo 100 usdt a 12,5 bs')).toMatchObject({ amount: 100, fiat: 'BOB', notes: [], rate: 12.5 })
+  })
+
+  it('reads Uruguayan pesos, and takes "pesos" alone as the picked peso', () => {
+    expect(parseOffer('vendo 200 usdt a 41 pesos uruguayos')).toMatchObject({ amount: 200, fiat: 'UYU', rate: 41 })
+    expect(parseOffer('vendo 200 usdt a 41,5 pesos', { defaultFiat: 'UYU' })).toMatchObject({ fiat: 'UYU', rate: 41.5 })
+    expect(parseOffer('vendo 200 usdt a 1540 pesos', { defaultFiat: 'BOB' })).toMatchObject({ fiat: 'ARS', rate: 1540 })
+  })
+
   it('flags a rate that makes no sense for the currency instead of hiding it', () => {
     const result = parseOffer('vendo 100 usdt a 15 pesos')
     expect(result.rate).toBe(15)
