@@ -9,6 +9,10 @@
 
 Testigo ("witness") is a native Android app for the Solana Seeker that protects people who trade dollars person to person in Latin America. It tells you whether a USDT rate is fair from live CoinGecko data, then watches Solana while you get paid and calls out fake tokens and short payments before you hand over cash.
 
+**Built from Dec 1, 2026**, for the Superteam × CoinGecko Long Tail hackathon (Seeker Mobile Apps track).
+
+**Demo video:** link coming soon. <!-- VIDEO_LINK: replace "link coming soon" with the URL -->
+
 > Status: hackathon build on **Solana devnet**. Test tokens are worthless. Everything under [Built](#built-during-the-hackathon-from-dec-1-2026) was run on an Android emulator; planned work is under [Not built yet](#not-built-yet).
 
 <p>
@@ -17,6 +21,8 @@ Testigo ("witness") is a native Android app for the Solana Seeker that protects 
   <img src="docs/dapp-store/screenshots/5-fake-token.png" width="200" alt="Fake token: expected and received mints compared, not tracked by CoinGecko">
   <img src="docs/dapp-store/screenshots/7-receipt.png" width="200" alt="Receipt: both signatures verified, anchored on Solana">
 </p>
+
+More screenshots: [Today, Real dollars and Short amount](docs/dapp-store/screenshots), and [evidence from testing](docs/evidence).
 
 ## Judge it in a few minutes
 
@@ -143,7 +149,7 @@ All code in this repository was written during the hackathon. Verified on an And
 - **Auto-funding:** a newly connected wallet gets 0.02 devnet SOL once, for fees (`m3-release-autofund-en.png`).
 - **Receipt:** after *Real dollars*, you sign the deal's SHA-256 hash with your wallet, the demo counterparty cosigns, both signatures are verified on the phone, the hash is anchored in a devnet memo and the receipt can be shared as text (`m3-release-receipt-anchored-en.png`, `m3-receipt-share-en.png`). If the network drops while confirming, the memo is kept and a **Check again** button appears.
 - **Share from a chat:** selecting an offer in a chat and sharing it opens Check a deal with the text filled in and the verdict shown (tested from Chrome's share sheet).
-- **Judge mode resilience:** `/health` and `/demo/info` report the demo wallet's devnet SOL and USDC, read once per 30 s however many judges ask (checked live on the local proxy, where 40 parallel requests all answered 200; the hosted proxy needs a redeploy to show it). The proxy and the app retry a devnet request on a second public endpoint (`devnet.rpcpool.com`) when the first one fails at the HTTP level, such as a rate limit (covered by tests; `devnet.rpcpool.com` was checked by hand for every method Testigo uses). The judge sheet shows a plain warning when the demo wallet runs low; this warning is covered by proxy tests but was not yet seen in the app, because it needs the updated proxy deployed.
+- **Judge mode resilience:** `/health` and `/demo/info` report the demo wallet's devnet SOL and USDC, read once per 30 s however many judges ask (checked live on the local proxy, where 40 parallel requests all answered 200; the hosted proxy reports the same fields). The proxy and the app retry a devnet request on a second public endpoint (`devnet.rpcpool.com`) when the first one fails at the HTTP level, such as a rate limit (covered by tests; `devnet.rpcpool.com` was checked by hand for every method Testigo uses). The judge sheet shows a plain warning when the demo wallet runs low; this warning is covered by proxy tests but was not seen in the app, because the demo wallet has not run low.
 - **Hosted proxy:** `https://testigo-proxy.vercel.app`, used by release builds.
 - **Judge mode backend:** `/demo/fund`, `/demo/pay` and `/demo/cosign`. They refuse to run unless the RPC's genesis hash is devnet. They also enforce:
   - at most 50 tokens and 0.02 SOL;
