@@ -46,8 +46,8 @@ Every screen with CoinGecko data says "Data by CoinGecko API" with a link.
 - **Seeker Connect** for the wallet button: the Seeker's built-in wallet, with any Mobile Wallet Adapter wallet as the fallback. Tested on an emulator with Solana Mobile's Fake Wallet.
 - **signMessage** for the receipt: the user signs the deal hash, and both signatures are verified on the phone.
 - **Solana Pay** transfer requests with a fresh reference, found with `getSignaturesForAddress` and checked for mint, owner, amount and confirmation.
-- A **memo transaction**, signed and sent by the user's wallet, anchors the receipt hash on devnet.
-- Wallet handoffs survive a slow approval: Testigo keeps itself running while the wallet is open, and retries once by itself before showing a "Try again" that keeps the deal.
+- A **memo transaction**, signed by the user's wallet, anchors the receipt hash on devnet.
+- Wallet handoffs survive a slow approval: Testigo keeps itself running while the wallet is open, and rebuilds an expired memo and retries once by itself before showing a "Try again" that keeps the deal.
 
 ## Why it only makes sense on a phone
 
@@ -60,7 +60,7 @@ Everything in the repository, from the first commit on Dec 12, 2026:
 - the Android app (Today, Check a deal with share intake, Witness with live verdicts, the impostor report, the signed and anchored receipt, Spanish and English, the brand kit);
 - the CoinGecko proxy on Vercel, with caching, validation and a judge mode that simulates the payer on devnet;
 - devnet scripts for the demo payer and the impostor token;
-- tests and CI: 229 app tests and 73 proxy tests.
+- tests and CI: 241 app tests and 73 proxy tests.
 
 ## What's next
 
@@ -72,6 +72,6 @@ Everything in the repository, from the first commit on Dec 12, 2026:
 ## Links
 
 - Repository: https://github.com/EstebanAnez/testigo
-- Release (APK): https://github.com/EstebanAnez/testigo/releases/tag/v1.1.0 (draft until published)
+- Release (APK): https://github.com/EstebanAnez/testigo/releases/latest
 - Demo video: _add the link here_
 - Hosted proxy health: https://testigo-proxy.vercel.app/health

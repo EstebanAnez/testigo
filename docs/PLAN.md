@@ -209,3 +209,9 @@ Status 2026-12-13: payer created; scripts written and typechecked; the mint, tra
   - README top rewritten for judges; `docs/SUBMISSION.md`; 229 app tests, 73 proxy tests. Payer left with 9.85 SOL and 1.9 devnet USDC (low).
   - Not done: `.skr` names (skipped: items 1 to 7 not all green).
   - **Next:** WAITING 1 to 3 (deploy the proxy, top up USDC, publish v1.1.0), then the demo video.
+- 2026-12-14, slow approvals of the receipt memo (release v1.1.1, versionCode 3):
+  - Esteban deployed the proxy, published v1.1.0 and topped up the payer (21.9 USDC).
+  - Cause: both Fake Wallet prompts belonged to its sign-and-send (sign, then choose how to submit); authorization was already silent in the same session. Testigo now asks for the signature only and submits the memo itself: one prompt. An expired memo is rebuilt and signed once more automatically (`app/utils/fresh-transaction.ts`).
+  - Verified on the release APK: connect after 60 s; signMessage after 45 s; memo after 30 s (one prompt), 60 s then 30 s (anchored by the automatic second attempt), 50 s with a detour to Home (anchored by the second attempt), 60 s then 60 s ("Try again", which then anchored). Each anchored receipt left exactly one finalized memo.
+  - Clean install (Testigo and Fake Wallet reinstalled): live prices 9.3 s, Real dollars 4.7 s, Short amount 4.7 s, Fake token 5.3 s, memo about 15 s after the tap. 241 app tests. 2.8 USDC spent; payer left with 19.1.
+  - **Next:** publish the v1.1.1 draft, record the demo video.
